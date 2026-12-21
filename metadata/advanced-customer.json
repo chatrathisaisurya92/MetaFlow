@@ -1,0 +1,12 @@
+{
+  "id": "TC004",
+  "name": "Advanced Customer Business Flow",
+  "steps": [
+    { "page": "main", "action": "fill", "locator": { "type": "label", "value": "City", "frames": ["#addressFrame"] }, "value": "Hyderabad" },
+    { "page": "main", "action": "openPopup", "locator": { "type": "text", "value": "View Report" }, "targetPage": "report" },
+    { "page": "report", "action": "verifyText", "locator": { "type": "css", "value": "#customerId" }, "value": "CUST-1001" },
+    { "page": "main", "action": "upload", "locator": { "type": "css", "value": "#document" }, "value": "test-data/customer.txt" },
+    { "page": "main", "action": "verifyText", "locator": { "type": "css", "value": "#fileStatus" }, "value": "customer.txt" },
+    { "page": "main", "action": "download", "locator": { "type": "css", "value": "#downloadReport" }, "value": "CUST-1001,Demo Customer" }
+  ]
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MetaFlow Advanced Customer</title>
+</head>
+<body>
+
+    <h1>Customer Dashboard</h1>
+
+    <iframe
+        id="addressFrame"
+        srcdoc='
+            <label for="city">City</label>
+            <input id="city">
+        '>
+    </iframe>
+
+    <br><br>
+
+    <a href="customer-report.html"
+       target="_blank">
+        View Report
+    </a>
+
+    <br><br>
+
+    <label for="document">
+        Customer Document
+    </label>
+
+    <input id="document" type="file">
+
+    <p id="fileStatus"></p>
+
+    <a id="downloadReport"
+       download="customers.csv">
+        Download Report
+    </a>
+
+    <script>
+
+        const documentInput =
+            document.getElementById("document");
+
+        documentInput.addEventListener(
+            "change",
+            () => {
+
+                const file =
+                    documentInput.files[0];
+
+                document.getElementById(
+                    "fileStatus"
+                ).textContent = file
+                    ? file.name
+                    : "";
+            }
+        );
+
+        const csv =
+            "id,name\nCUST-1001,Demo Customer";
+
+        const blob = new Blob(
+            [csv],
+            { type: "text/csv" }
+        );
+
+        document.getElementById(
+            "downloadReport"
+        ).href = URL.createObjectURL(blob);
+
+    </script>
+
+</body>
+</html>

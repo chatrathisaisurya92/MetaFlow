@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MetaFlow Customer Registration</title>
+</head>
+
+<body>
+
+    <h1>Customer Registration</h1>
+
+    <form id="customerForm">
+
+        <label for="customerName">
+            Customer Name
+        </label>
+
+        <input
+            id="customerName"
+            type="text"
+            required
+        >
+
+        <br><br>
+
+        <label for="email">
+            Email
+        </label>
+
+        <input
+            id="email"
+            type="email"
+            required
+        >
+
+        <br><br>
+
+        <label for="country">
+            Country
+        </label>
+
+        <select id="country" required>
+
+            <option value="">
+                Select Country
+            </option>
+
+            <option value="India">
+                India
+            </option>
+
+            <option value="USA">
+                United States
+            </option>
+
+        </select>
+
+        <br><br>
+
+        <button type="submit">
+            Save
+        </button>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <script>
+
+        document
+            .getElementById("customerForm")
+            .addEventListener("submit", function(event) {
+
+                event.preventDefault();
+
+                document
+                    .getElementById("message")
+                    .textContent = "Saved successfully";
+            });
+
+    </script>
+
+</body>
+</html>

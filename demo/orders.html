@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MetaFlow Orders</title>
+</head>
+<body>
+
+    <h1>Order Management</h1>
+
+    <label for="customer">Customer Name</label>
+    <input id="customer">
+
+    <br><br>
+
+    <label for="product">Product</label>
+
+    <select id="product">
+        <option value="">Select Product</option>
+        <option value="Laptop">Laptop</option>
+        <option value="Keyboard">Keyboard</option>
+        <option value="Mouse">Mouse</option>
+    </select>
+
+    <br><br>
+
+    <label for="quantity">Quantity</label>
+
+    <input id="quantity" type="number">
+
+    <br><br>
+
+    <button id="save">Create Order</button>
+
+    <p id="status" role="status"></p>
+
+    <script>
+
+        document.getElementById("save")
+            .addEventListener("click", () => {
+
+                const customer =
+                    document.getElementById(
+                        "customer"
+                    ).value.trim();
+
+                const product =
+                    document.getElementById(
+                        "product"
+                    ).value;
+
+                const quantity = Number(
+                    document.getElementById(
+                        "quantity"
+                    ).value
+                );
+
+                const status =
+                    document.getElementById("status");
+
+                if (!customer) {
+
+                    status.textContent =
+                        "Customer is required";
+
+                } else if (!product) {
+
+                    status.textContent =
+                        "Product is required";
+
+                } else if (
+                    !Number.isInteger(quantity) ||
+                    quantity <= 0
+                ) {
+
+                    status.textContent =
+                        "Invalid quantity";
+
+                } else {
+
+                    status.textContent =
+                        `Order created: ${customer} - ${product} x ${quantity}`;
+                }
+            });
+
+    </script>
+
+</body>
+</html>

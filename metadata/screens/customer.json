@@ -1,0 +1,26 @@
+{
+    "screenId": "CUSTOMER",
+    "url": "/customer.html",
+    "fields": {
+        "customerName": {
+            "type": "textbox",
+            "locator": "#customerName"
+        },
+        "email": {
+            "type": "textbox",
+            "locator": "#email"
+        },
+        "country": {
+            "type": "dropdown",
+            "locator": "#country"
+        },
+        "saveButton": {
+            "type": "button",
+            "locator": "#save"
+        },
+        "statusMessage": {
+            "type": "text",
+            "locator": "#status"
+        }
+    }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MetaFlow Customer</title>
+</head>
+<body>
+
+    <h1>Customer Registration</h1>
+
+    <label for="customerName">Customer Name</label>
+    <input id="customerName">
+
+    <br><br>
+
+    <label for="email">Email</label>
+    <input id="email" type="email">
+
+    <br><br>
+
+    <label for="country">Country</label>
+
+    <select id="country">
+        <option value="">Select Country</option>
+        <option value="India">India</option>
+        <option value="USA">USA</option>
+        <option value="UK">UK</option>
+    </select>
+
+    <br><br>
+
+    <button id="save">Save Customer</button>
+
+    <p id="status" role="status"></p>
+
+    <script>
+
+        document.getElementById("save")
+            .addEventListener("click", () => {
+
+                const name = document
+                    .getElementById("customerName")
+                    .value.trim();
+
+                const email = document
+                    .getElementById("email")
+                    .value.trim();
+
+                const country = document
+                    .getElementById("country")
+                    .value;
+
+                const status =
+                    document.getElementById("status");
+
+                if (!name || !email || !country) {
+
+                    status.textContent =
+                        "Required fields are missing";
+
+                } else {
+
+                    status.textContent =
+                        "Customer created successfully";
+                }
+            });
+
+    </script>
+
+</body>
+</html>

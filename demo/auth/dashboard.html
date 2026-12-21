@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>MetaFlow Dashboard</title>
+</head>
+<body>
+
+    <h1>Customer Dashboard</h1>
+
+    <p id="welcome"></p>
+
+    <label for="customerName">
+        Customer Name
+    </label>
+
+    <input id="customerName">
+
+    <button id="save">Save Customer</button>
+
+    <p id="status" role="status"></p>
+
+    <button id="logout">Logout</button>
+
+    <script>
+
+        const user = localStorage.getItem(
+            "metaflow-user"
+        );
+
+        if (!user) {
+
+            window.location.replace("login.html");
+
+        } else {
+
+            document.getElementById(
+                "welcome"
+            ).textContent = "Welcome " + user;
+        }
+
+        document.getElementById("save")
+            .addEventListener("click", () => {
+
+                const name =
+                    document.getElementById(
+                        "customerName"
+                    ).value.trim();
+
+                document.getElementById(
+                    "status"
+                ).textContent = name
+                    ? "Customer saved: " + name
+                    : "Customer name is required";
+            });
+
+        document.getElementById("logout")
+            .addEventListener("click", () => {
+
+                localStorage.removeItem(
+                    "metaflow-user"
+                );
+
+                window.location.href = "login.html";
+            });
+
+    </script>
+
+</body>
+</html>

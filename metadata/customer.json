@@ -1,0 +1,56 @@
+{
+    "id": "TC001",
+    "name": "Customer Registration",
+    "steps": [
+        {
+            "id": "S001",
+            "fieldName": "Customer Name",
+            "action": "fill",
+            "locator": {
+                "type": "label",
+                "value": "Customer Name"
+            },
+            "value": "Demo Customer"
+        },
+        {
+            "id": "S002",
+            "fieldName": "Email",
+            "action": "fill",
+            "locator": {
+                "type": "css",
+                "value": "#email"
+            },
+            "value": "demo@example.com"
+        },
+        {
+            "id": "S003",
+            "fieldName": "Country",
+            "action": "select",
+            "locator": {
+                "type": "xpath",
+                "value": "//select[@id='country']"
+            },
+            "value": "India"
+        },
+        {
+            "id": "S004",
+            "fieldName": "Save",
+            "action": "click",
+            "locator": {
+                "type": "role",
+                "value": "button",
+                "name": "Save"
+            }
+        },
+        {
+            "id": "S005",
+            "fieldName": "Success Message",
+            "action": "verify",
+            "locator": {
+                "type": "role",
+                "value": "status"
+            },
+            "value": "Saved successfully"
+        }
+    ]
+}

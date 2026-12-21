@@ -1,0 +1,92 @@
+[
+    {
+        "id": "TC001",
+        "name": "Create laptop order",
+        "steps": [
+            {
+                "action": "fill",
+                "locator": "#customer",
+                "value": "Demo Customer A"
+            },
+            {
+                "action": "select",
+                "locator": "#product",
+                "value": "Laptop"
+            },
+            {
+                "action": "fill",
+                "locator": "#quantity",
+                "value": "2"
+            },
+            {
+                "action": "click",
+                "locator": "#save"
+            },
+            {
+                "action": "verifyText",
+                "locator": "#status",
+                "value": "Order created: Demo Customer A - Laptop x 2"
+            }
+        ]
+    },
+    {
+        "id": "TC002",
+        "name": "Create keyboard order",
+        "steps": [
+            {
+                "action": "fill",
+                "locator": "#customer",
+                "value": "Demo Customer B"
+            },
+            {
+                "action": "select",
+                "locator": "#product",
+                "value": "Keyboard"
+            },
+            {
+                "action": "fill",
+                "locator": "#quantity",
+                "value": "3"
+            },
+            {
+                "action": "click",
+                "locator": "#save"
+            },
+            {
+                "action": "verifyText",
+                "locator": "#status",
+                "value": "Order created: Demo Customer B - Keyboard x 3"
+            }
+        ]
+    },
+    {
+        "id": "TC003",
+        "name": "Validate negative quantity",
+        "steps": [
+            {
+                "action": "fill",
+                "locator": "#customer",
+                "value": "Demo Customer C"
+            },
+            {
+                "action": "select",
+                "locator": "#product",
+                "value": "Mouse"
+            },
+            {
+                "action": "fill",
+                "locator": "#quantity",
+                "value": "-1"
+            },
+            {
+                "action": "click",
+                "locator": "#save"
+            },
+            {
+                "action": "verifyText",
+                "locator": "#status",
+                "value": "Invalid quantity"
+            }
+        ]
+    }
+]

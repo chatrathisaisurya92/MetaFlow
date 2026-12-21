@@ -1,0 +1,31 @@
+{
+    "id": "TC001",
+    "name": "Create Customer",
+    "screenId": "CUSTOMER",
+    "steps": [
+        {
+            "field": "customerName",
+            "action": "fill",
+            "dataKey": "customerName"
+        },
+        {
+            "field": "email",
+            "action": "fill",
+            "dataKey": "email"
+        },
+        {
+            "field": "country",
+            "action": "select",
+            "dataKey": "country"
+        },
+        {
+            "field": "saveButton",
+            "action": "click"
+        },
+        {
+            "field": "statusMessage",
+            "action": "verifyText",
+            "dataKey": "expectedMessage"
+        }
+    ]
+}

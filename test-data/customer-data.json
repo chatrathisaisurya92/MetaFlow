@@ -1,0 +1,6 @@
+{
+    "customerName": "Demo Customer",
+    "email": "demo@example.com",
+    "country": "India",
+    "expectedMessage": "Customer created successfully"
+}

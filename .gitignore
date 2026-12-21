@@ -1,0 +1,10 @@
+node_modules/
+dist/
+playwright/.auth/
+playwright-report/
+*-report/
+test-results/
+*-test-results/
+artifacts/
+reports/
+.env

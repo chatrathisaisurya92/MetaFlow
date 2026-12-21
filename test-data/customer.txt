@@ -1,0 +1,3 @@
+Customer ID: CUST-1001
+Customer Name: Demo Customer
+City: Hyderabad

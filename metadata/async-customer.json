@@ -1,0 +1,59 @@
+{
+    "id": "TC003",
+    "name": "Asynchronous Customer Registration",
+    "steps": [
+        {
+            "id": "S001",
+            "fieldName": "Customer Name",
+            "action": "fill",
+            "locator": {
+                "type": "label",
+                "value": "Customer Name"
+            },
+            "value": "Demo Customer"
+        },
+        {
+            "id": "S002",
+            "fieldName": "Save Button Readiness",
+            "action": "verifyEnabled",
+            "locator": {
+                "type": "role",
+                "value": "button",
+                "name": "Save"
+            },
+            "timeout": 5000
+        },
+        {
+            "id": "S003",
+            "fieldName": "Save",
+            "action": "click",
+            "locator": {
+                "type": "role",
+                "value": "button",
+                "name": "Save"
+            }
+        },
+        {
+            "id": "S004",
+            "fieldName": "Success Message",
+            "action": "verifyText",
+            "locator": {
+                "type": "role",
+                "value": "status"
+            },
+            "value": "Saved successfully",
+            "timeout": 10000
+        },
+        {
+            "id": "S005",
+            "fieldName": "Loading Indicator",
+            "action": "waitForState",
+            "locator": {
+                "type": "css",
+                "value": "#loading"
+            },
+            "state": "hidden",
+            "timeout": 5000
+        }
+    ]
+}
