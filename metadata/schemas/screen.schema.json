@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MetaFlow screen metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "screenId",
+    "url",
+    "fields"
+  ],
+  "properties": {
+    "screenId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "fields": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/field"
+      }
+    }
+  },
+  "definitions": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "locator"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "textbox",
+            "dropdown",
+            "button",
+            "text"
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

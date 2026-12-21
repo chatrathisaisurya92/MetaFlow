@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen screenId="CUSTOMER" url="/customer.html">
+  <fields>
+    <field name="customerName" type="textbox" locator="#customerName"/>
+    <field name="email" type="textbox" locator="#email"/>
+    <field name="country" type="dropdown" locator="#country"/>
+    <field name="saveButton" type="button" locator="#save"/>
+    <field name="statusMessage" type="text" locator="#status"/>
+  </fields>
+</screen>

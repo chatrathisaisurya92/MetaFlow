@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testData>
+  <entry key="customerName" value="Demo Customer"/>
+  <entry key="email" value="demo@example.com"/>
+  <entry key="country" value="India"/>
+  <entry key="expectedMessage" value="Customer created successfully"/>
+</testData>

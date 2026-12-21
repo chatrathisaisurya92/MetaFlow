@@ -17,13 +17,16 @@ import {
     ActionExecutor
 } from "./action-executor.js";
 
+import { MetadataValidator } from "./metadata-validator.js";
+
 export class ExecutionEngine {
 
     constructor(
 
         private readonly resolver: LocatorResolver,
 
-        private readonly executor: ActionExecutor
+        private readonly executor: ActionExecutor,
+        private readonly validator = new MetadataValidator()
 
     ) {}
 
@@ -34,12 +37,7 @@ export class ExecutionEngine {
         data: TestData
     ): Promise<void> {
 
-        if (screen.screenId !== scenario.screenId) {
-
-            throw new Error(
-                "Scenario and screen metadata mismatch"
-            );
-        }
+        this.validator.validateExecution(screen, scenario, data);
 
         await page.goto(screen.url);
 
@@ -62,19 +60,7 @@ export class ExecutionEngine {
                             step.field
                         );
 
-                    let value: string | undefined;
-
-                    if (step.dataKey !== undefined) {
-
-                        if (!Object.hasOwn(data, step.dataKey)) {
-
-                            throw new Error(
-                                `Test data missing: ${step.dataKey}`
-                            );
-                        }
-
-                        value = data[step.dataKey];
-                    }
+                    const value = step.dataKey === undefined ? undefined : data[step.dataKey];
 
                     await this.executor.execute(
                         step.action,
