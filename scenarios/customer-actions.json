@@ -1,0 +1,72 @@
+{
+  "id": "TC018",
+  "name": "Create customer using dynamic locators",
+  "screenId": "CUSTOMER_ACTIONS",
+  "steps": [
+    {
+      "field": "heading",
+      "action": "verifyVisible"
+    },
+    {
+      "field": "active",
+      "action": "check"
+    },
+    {
+      "field": "active",
+      "action": "uncheck"
+    },
+    {
+      "field": "active",
+      "action": "check"
+    },
+    {
+      "field": "customerId",
+      "action": "verifyValue",
+      "dataKey": "expectedCustomerId"
+    },
+    {
+      "field": "customerId",
+      "action": "retainValue",
+      "retainAs": "customerId"
+    },
+    {
+      "field": "customerName",
+      "action": "fill",
+      "dataKey": "customerName"
+    },
+    {
+      "field": "customerName",
+      "action": "press",
+      "dataKey": "nextKey"
+    },
+    {
+      "field": "country",
+      "action": "select",
+      "dataKey": "country"
+    },
+    {
+      "field": "retail",
+      "action": "check"
+    },
+    {
+      "field": "saveButton",
+      "action": "verifyEnabled"
+    },
+    {
+      "field": "saveButton",
+      "action": "click",
+      "timeout": 5000
+    },
+    {
+      "field": "statusMessage",
+      "action": "waitForState",
+      "state": "visible",
+      "timeout": 5000
+    },
+    {
+      "field": "statusMessage",
+      "action": "verifyText",
+      "dataKey": "expectedMessage"
+    }
+  ]
+}

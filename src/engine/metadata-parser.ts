@@ -33,22 +33,40 @@ function elements(value: unknown): unknown[] {
     return Array.isArray(value) ? value : [value];
 }
 
-function namedEntries(rows: unknown[], path: string, keyAttribute: string, valueKeys: string[]): Record<string, unknown> {
+function namedEntries(
+    rows: unknown[], path: string, keyAttribute: string, allowedKeys: string[],
+    readValue: (node: XmlObject) => unknown
+): Record<string, unknown> {
     const result = new Map<string, unknown>();
     for (const row of rows) {
-        const node = readObject(row, path, [keyAttribute, ...valueKeys]);
+        const node = readObject(row, path, [keyAttribute, ...allowedKeys]);
         const key = node[keyAttribute];
         if (typeof key !== "string" || !key.trim()) {
             throw new Error(`Missing XML key ${path}/${keyAttribute}`);
         }
         if (result.has(key)) throw new Error(`Duplicate XML key ${path}: ${key}`);
-        if (valueKeys.length === 1) {
-            result.set(key, node[valueKeys[0]]);
-        } else {
-            result.set(key, Object.fromEntries(valueKeys.map(attribute => [attribute.slice(1), node[attribute]])));
-        }
+        result.set(key, readValue(node));
     }
     return Object.fromEntries(result);
+}
+
+function readField(node: XmlObject): unknown {
+    if (!Object.hasOwn(node, "locator")) {
+        return { type: node["@type"], locator: node["@locator"] };
+    }
+    if (Object.hasOwn(node, "@locator")) {
+        throw new Error("A field cannot use both locator attribute and locator element");
+    }
+    const locator = readObject(node.locator, "screen/fields/field/locator", ["@type", "@value", "@name", "@exact"]);
+    const exact = locator["@exact"];
+    return {
+        type: node["@type"],
+        locator: {
+            type: locator["@type"], value: locator["@value"],
+            ...(Object.hasOwn(locator, "@name") ? { name: locator["@name"] } : {}),
+            ...(Object.hasOwn(locator, "@exact") ? { exact: exact === "true" ? true : exact === "false" ? false : exact } : {})
+        }
+    };
 }
 
 function parseScreen(root: unknown): unknown {
@@ -57,7 +75,7 @@ function parseScreen(root: unknown): unknown {
     return {
         screenId: node["@screenId"],
         url: node["@url"],
-        fields: namedEntries(elements(fields.field), "screen/fields/field", "@name", ["@type", "@locator"])
+        fields: namedEntries(elements(fields.field), "screen/fields/field", "@name", ["@type", "@locator", "locator"], readField)
     };
 }
 
@@ -69,11 +87,15 @@ function parseScenario(root: unknown): unknown {
         name: node["@name"],
         screenId: node["@screenId"],
         steps: elements(steps.step).map(step => {
-            const item = readObject(step, "scenario/steps/step", ["@field", "@action", "@dataKey"]);
+            const item = readObject(step, "scenario/steps/step", ["@field", "@action", "@dataKey", "@timeout", "@state", "@retainAs"]);
+            const timeout = item["@timeout"];
             return {
                 field: item["@field"],
                 action: item["@action"],
-                ...(Object.hasOwn(item, "@dataKey") ? { dataKey: item["@dataKey"] } : {})
+                ...(Object.hasOwn(item, "@dataKey") ? { dataKey: item["@dataKey"] } : {}),
+                ...(Object.hasOwn(item, "@timeout") ? { timeout: typeof timeout === "string" && /^\d+$/.test(timeout) ? Number(timeout) : timeout } : {}),
+                ...(Object.hasOwn(item, "@state") ? { state: item["@state"] } : {}),
+                ...(Object.hasOwn(item, "@retainAs") ? { retainAs: item["@retainAs"] } : {})
             };
         })
     };
@@ -82,7 +104,7 @@ function parseScenario(root: unknown): unknown {
 function parseTestData(root: unknown): unknown {
     if (root === "") return {};
     const node = readObject(root, "testData", ["entry"]);
-    return namedEntries(elements(node.entry), "testData/entry", "@key", ["@value"]);
+    return namedEntries(elements(node.entry), "testData/entry", "@key", ["@value"], entry => entry["@value"]);
 }
 
 export class MetadataParser {

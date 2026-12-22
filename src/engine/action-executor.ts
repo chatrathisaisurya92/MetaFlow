@@ -1,71 +1,21 @@
-import {
-    expect,
-    type Locator
-} from "@playwright/test";
-
-import type {
-    ActionType
-} from "./types.js";
+import type { Locator } from "@playwright/test";
+import type { ActionType } from "./types.js";
+import type { ActionParameters, ExecutionContext } from "../models/browser-action.js";
+import { ActionRegistry } from "../core/action-registry.js";
 
 export class ActionExecutor {
 
-    private requireValue(
-        value: string | undefined
-    ): string {
-
-        if (typeof value !== "string") {
-
-            throw new Error(
-                "Action requires a string value"
-            );
-        }
-
-        return value;
-    }
+    constructor(private readonly registry = new ActionRegistry()) {}
 
     async execute(
         action: ActionType,
         locator: Locator,
-        value?: string
+        value?: string,
+        parameters: Omit<ActionParameters, "value"> = { fieldName: action },
+        context: ExecutionContext = { retainedData: Object.create(null) }
     ): Promise<void> {
 
-        switch (action) {
-
-            case "fill":
-
-                await locator.fill(
-                    this.requireValue(value)
-                );
-
-                break;
-
-            case "select":
-
-                await locator.selectOption(
-                    this.requireValue(value)
-                );
-
-                break;
-
-            case "click":
-
-                await locator.click();
-
-                break;
-
-            case "verifyText":
-
-                await expect(locator).toHaveText(
-                    this.requireValue(value)
-                );
-
-                break;
-
-            default:
-
-                throw new Error(
-                    `Unsupported action: ${action}`
-                );
-        }
+        const handler = this.registry.get(action);
+        await handler(locator, { ...parameters, value }, context);
     }
 }

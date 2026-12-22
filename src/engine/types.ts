@@ -1,20 +1,21 @@
-export type ActionType =
-    | "fill"
-    | "select"
-    | "click"
-    | "verifyText";
+import type { ActionName, ActionParameters } from "../models/browser-action.js";
+import type { LocatorMetadata } from "../models/locator.js";
+
+export type ActionType = ActionName;
 
 export type FieldType =
     | "textbox"
     | "dropdown"
     | "button"
+    | "checkbox"
+    | "radio"
     | "text";
 
 export interface FieldMetadata {
 
     type: FieldType;
 
-    locator: string;
+    locator: string | LocatorMetadata;
 }
 
 export interface ScreenMetadata {
@@ -26,7 +27,7 @@ export interface ScreenMetadata {
     fields: Record<string, FieldMetadata>;
 }
 
-export interface StepMetadata {
+export interface StepMetadata extends Pick<ActionParameters, "timeout" | "state" | "retainAs"> {
 
     field: string;
 

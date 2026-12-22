@@ -38,11 +38,13 @@ export interface ExecutionContext {
     retainedData: Record<string, string>;
 }
 
+export type ActionParameters = Pick<ActionStep, "fieldName" | "value" | "retainAs" | "state" | "timeout">;
+
 export type ActionHandler = (
 
     locator: Locator,
 
-    step: ActionStep,
+    step: ActionParameters,
 
     context: ExecutionContext
 

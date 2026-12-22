@@ -54,3 +54,30 @@ test("Day 17 cross-document validation detects a mismatched screen or unknown fi
     expect(() => validator.validateExecution(screen, { ...scenario, screenId: "OTHER" }, data)).toThrow("metadata mismatch");
     expect(() => validator.validateExecution(screen, { ...scenario, steps: [{ field: "missing", action: "click" }] }, data)).toThrow("Field not found");
 });
+
+test("Day 18 schema rejects unsupported locator strategies and invalid role definitions", async () => {
+    const screen = await loader.loadScreen("metadata/screens/customer-actions.json");
+    for (const locator of [
+        { type: "unknown", value: "Customer Name" },
+        { type: "role", value: "invalidRole" },
+        { type: "label", value: "" },
+        { type: "testId", value: "name", exact: "true" }
+    ]) {
+        expect(() => validator.screen({ ...screen, fields: { name: { type: "textbox", locator } } })).toThrow(/locator/);
+    }
+});
+
+test("Day 19 schema requires action-specific data and options", async () => {
+    const scenario = await loader.loadScenario("scenarios/customer-actions.json");
+    for (const step of [
+        { field: "customerName", action: "press" },
+        { field: "customerId", action: "retainValue" },
+        { field: "statusMessage", action: "waitForState" },
+        { field: "statusMessage", action: "waitForState", state: "ready" },
+        { field: "saveButton", action: "click", timeout: -1 }
+    ]) {
+        expect(() => validator.scenario({ ...scenario, steps: [step] })).toThrow(/steps/);
+    }
+    expect(() => parser.parse('<screen screenId="TEST" url="/"><fields><field name="x" type="textbox" locator="#x"><locator type="label" value="X"/></field></fields></screen>', ".xml", "screen"))
+        .toThrow("both locator attribute and locator element");
+});

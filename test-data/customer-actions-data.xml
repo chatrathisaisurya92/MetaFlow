@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testData>
+  <entry key="expectedCustomerId" value="CUST-1001"/>
+  <entry key="customerName" value="Dynamic Customer"/>
+  <entry key="nextKey" value="Tab"/>
+  <entry key="country" value="IN"/>
+  <entry key="expectedMessage" value="Saved successfully"/>
+</testData>

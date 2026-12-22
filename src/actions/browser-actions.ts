@@ -2,11 +2,11 @@ import { expect } from "@playwright/test";
 
 import type {
     ActionHandler,
-    ActionStep
+    ActionParameters
 } from "../models/browser-action.js";
 
 function requireValue(
-    step: ActionStep
+    step: ActionParameters
 ): string {
 
     if (typeof step.value !== "string") {
@@ -23,41 +23,41 @@ export const fillAction: ActionHandler =
     async (locator, step) => {
 
         await locator.fill(
-            requireValue(step)
+            requireValue(step), { timeout: step.timeout }
         );
     };
 
 export const clickAction: ActionHandler =
-    async (locator) => {
+    async (locator, step) => {
 
-        await locator.click();
+        await locator.click({ timeout: step.timeout });
     };
 
 export const selectAction: ActionHandler =
     async (locator, step) => {
 
         await locator.selectOption(
-            requireValue(step)
+            requireValue(step), { timeout: step.timeout }
         );
     };
 
 export const checkAction: ActionHandler =
-    async (locator) => {
+    async (locator, step) => {
 
-        await locator.check();
+        await locator.check({ timeout: step.timeout });
     };
 
 export const uncheckAction: ActionHandler =
-    async (locator) => {
+    async (locator, step) => {
 
-        await locator.uncheck();
+        await locator.uncheck({ timeout: step.timeout });
     };
 
 export const pressAction: ActionHandler =
     async (locator, step) => {
 
         await locator.press(
-            requireValue(step)
+            requireValue(step), { timeout: step.timeout }
         );
     };
 
@@ -74,7 +74,7 @@ export const verifyValueAction: ActionHandler =
     async (locator, step) => {
 
         await expect(locator).toHaveValue(
-            requireValue(step)
+            requireValue(step), { timeout: step.timeout }
         );
     };
 
@@ -89,7 +89,7 @@ export const retainValueAction: ActionHandler =
         }
 
         const value =
-            await locator.inputValue();
+            await locator.inputValue({ timeout: step.timeout });
 
         context.retainedData[step.retainAs] =
             value;

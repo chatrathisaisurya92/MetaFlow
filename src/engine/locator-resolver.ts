@@ -6,6 +6,7 @@ import type {
 import type {
     ScreenMetadata
 } from "./types.js";
+import { LocatorResolver as StrategyLocatorResolver } from "../core/locator-resolver.js";
 
 export class LocatorResolver {
 
@@ -25,6 +26,9 @@ export class LocatorResolver {
             );
         }
 
-        return page.locator(field.locator);
+        if (typeof field.locator === "string") {
+            return page.locator(field.locator);
+        }
+        return new StrategyLocatorResolver(page).resolve(field.locator);
     }
 }

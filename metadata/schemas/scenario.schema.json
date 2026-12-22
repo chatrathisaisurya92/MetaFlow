@@ -52,35 +52,123 @@
             "fill",
             "select",
             "click",
-            "verifyText"
+            "check",
+            "uncheck",
+            "press",
+            "verifyText",
+            "verifyValue",
+            "retainValue",
+            "waitForState",
+            "verifyVisible",
+            "verifyEnabled"
           ]
         },
         "dataKey": {
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "enum": [
+            "attached",
+            "detached",
+            "visible",
+            "hidden"
+          ]
+        },
+        "retainAs": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         }
       },
-      "if": {
-        "properties": {
-          "action": {
-            "const": "click"
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "fill",
+                  "select",
+                  "press",
+                  "verifyText",
+                  "verifyValue"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "dataKey"
+            ],
+            "properties": {
+              "dataKey": {
+                "type": "string"
+              }
+            }
           }
         },
-        "required": [
-          "action"
-        ]
-      },
-      "else": {
-        "required": [
-          "dataKey"
-        ],
-        "properties": {
-          "dataKey": {
-            "type": "string"
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "waitForState"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "state"
+            ],
+            "properties": {
+              "state": {
+                "enum": [
+                  "attached",
+                  "detached",
+                  "visible",
+                  "hidden"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "retainValue"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "required": [
+              "retainAs"
+            ],
+            "properties": {
+              "retainAs": {
+                "type": "string"
+              }
+            }
           }
         }
-      }
+      ]
     }
   }
 }

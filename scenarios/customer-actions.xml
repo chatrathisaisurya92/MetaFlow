@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenario id="TC018" name="Create customer using dynamic locators" screenId="CUSTOMER_ACTIONS">
+  <steps>
+    <step field="heading" action="verifyVisible"/>
+    <step field="active" action="check"/>
+    <step field="active" action="uncheck"/>
+    <step field="active" action="check"/>
+    <step field="customerId" action="verifyValue" dataKey="expectedCustomerId"/>
+    <step field="customerId" action="retainValue" retainAs="customerId"/>
+    <step field="customerName" action="fill" dataKey="customerName"/>
+    <step field="customerName" action="press" dataKey="nextKey"/>
+    <step field="country" action="select" dataKey="country"/>
+    <step field="retail" action="check"/>
+    <step field="saveButton" action="verifyEnabled"/>
+    <step field="saveButton" action="click" timeout="5000"/>
+    <step field="statusMessage" action="waitForState" state="visible" timeout="5000"/>
+    <step field="statusMessage" action="verifyText" dataKey="expectedMessage"/>
+  </steps>
+</scenario>

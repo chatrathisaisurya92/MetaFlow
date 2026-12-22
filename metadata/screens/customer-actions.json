@@ -1,0 +1,66 @@
+{
+  "screenId": "CUSTOMER_ACTIONS",
+  "url": "/customer-actions.html",
+  "fields": {
+    "heading": {
+      "type": "text",
+      "locator": {
+        "type": "role",
+        "value": "heading",
+        "name": "Customer Registration",
+        "exact": true
+      }
+    },
+    "active": {
+      "type": "checkbox",
+      "locator": {
+        "type": "label",
+        "value": "Active"
+      }
+    },
+    "customerId": {
+      "type": "textbox",
+      "locator": {
+        "type": "testId",
+        "value": "customer-id"
+      }
+    },
+    "customerName": {
+      "type": "textbox",
+      "locator": {
+        "type": "placeholder",
+        "value": "Enter customer name"
+      }
+    },
+    "country": {
+      "type": "dropdown",
+      "locator": {
+        "type": "xpath",
+        "value": "//select[@id='country']"
+      }
+    },
+    "retail": {
+      "type": "radio",
+      "locator": {
+        "type": "role",
+        "value": "radio",
+        "name": "Retail"
+      }
+    },
+    "saveButton": {
+      "type": "button",
+      "locator": {
+        "type": "text",
+        "value": "Save",
+        "exact": true
+      }
+    },
+    "statusMessage": {
+      "type": "text",
+      "locator": {
+        "type": "css",
+        "value": "#message"
+      }
+    }
+  }
+}

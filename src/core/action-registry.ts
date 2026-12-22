@@ -15,4 +15,9 @@ export class ActionRegistry {
         if (!Object.hasOwn(this.actions, name)) throw new Error("Unsupported action: " + name);
         return this.actions[name];
     }
+
+    register(name: ActionName, handler: ActionHandler): void {
+        if (!Object.hasOwn(this.actions, name)) throw new Error("Unsupported action: " + name);
+        this.actions[name] = handler;
+    }
 }

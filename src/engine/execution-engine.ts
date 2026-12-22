@@ -18,6 +18,7 @@ import {
 } from "./action-executor.js";
 
 import { MetadataValidator } from "./metadata-validator.js";
+import type { ExecutionContext } from "../models/browser-action.js";
 
 export class ExecutionEngine {
 
@@ -34,7 +35,8 @@ export class ExecutionEngine {
         page: Page,
         screen: ScreenMetadata,
         scenario: ScenarioMetadata,
-        data: TestData
+        data: TestData,
+        context: ExecutionContext = { retainedData: Object.create(null) }
     ): Promise<void> {
 
         this.validator.validateExecution(screen, scenario, data);
@@ -65,7 +67,14 @@ export class ExecutionEngine {
                     await this.executor.execute(
                         step.action,
                         locator,
-                        value
+                        value,
+                        {
+                            fieldName: step.field,
+                            timeout: step.timeout,
+                            state: step.state,
+                            retainAs: step.retainAs
+                        },
+                        context
                     );
 
                     console.log(

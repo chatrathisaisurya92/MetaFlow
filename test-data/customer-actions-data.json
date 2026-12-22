@@ -1,0 +1,7 @@
+{
+  "expectedCustomerId": "CUST-1001",
+  "customerName": "Dynamic Customer",
+  "nextKey": "Tab",
+  "country": "IN",
+  "expectedMessage": "Saved successfully"
+}
