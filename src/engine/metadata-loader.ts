@@ -3,6 +3,7 @@ import { extname } from "node:path";
 import { MetadataParser, type MetadataKind } from "./metadata-parser.js";
 import { MetadataValidator } from "./metadata-validator.js";
 import type { ScreenMetadata, ScenarioMetadata, TestData } from "./types.js";
+import type { WorkflowStage } from "./workflow-runner.js";
 
 export class MetadataLoader {
     constructor(
@@ -25,6 +26,16 @@ export class MetadataLoader {
 
     async loadTestData(filePath: string): Promise<TestData> {
         return this.validator.testData(await this.read(filePath, "testData"), filePath);
+    }
+
+    async loadWorkflow(filePath: string): Promise<WorkflowStage[]> {
+        const manifest = this.validator.workflow(await this.read(filePath), filePath);
+        return Promise.all(manifest.stages.map(async stage => {
+            const [screen, scenario, data] = await Promise.all([
+                this.loadScreen(stage.screen), this.loadScenario(stage.scenario), this.loadTestData(stage.data)
+            ]);
+            return { screen, scenario, data };
+        }));
     }
 
     private async read(filePath: string, kind?: MetadataKind): Promise<unknown> {

@@ -1,0 +1,42 @@
+{
+  "screenId": "ORDER",
+  "url": "/orders.html",
+  "fields": {
+    "customer": {
+      "type": "textbox",
+      "locator": {
+        "type": "label",
+        "value": "Customer Name"
+      }
+    },
+    "product": {
+      "type": "dropdown",
+      "locator": {
+        "type": "label",
+        "value": "Product"
+      }
+    },
+    "quantity": {
+      "type": "textbox",
+      "locator": {
+        "type": "label",
+        "value": "Quantity"
+      }
+    },
+    "save": {
+      "type": "button",
+      "locator": {
+        "type": "role",
+        "value": "button",
+        "name": "Create Order"
+      }
+    },
+    "status": {
+      "type": "text",
+      "locator": {
+        "type": "role",
+        "value": "status"
+      }
+    }
+  }
+}

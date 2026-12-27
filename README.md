@@ -1,4 +1,4 @@
-# MetaFlow — Day 19 milestone
+# MetaFlow — Day 25 milestone
 
 A TypeScript and Playwright learning project for metadata-driven automation. Includes local demo applications, programming exercises, action handlers, authentication, parallel execution, and the core metadata engine.
 
@@ -12,7 +12,7 @@ npm run test:all
 
 Run only the core engine using `npm run test:engine`. Open the report using `npx playwright show-report engine-report`.
 
-## Days 1–19
+## Days 1–25
 
 | Day | Implementation |
 | --- | --- |
@@ -35,8 +35,14 @@ Run only the core engine using `npm run test:engine`. Open the report using `npx
 | 17 | JSON/XML parsing, runtime schema validation and cross-document checks |
 | 18 | Dynamic locator strategies and reusable browser action handlers |
 | 19 | Registry-based execution, injected handlers and scenario-specific execution context |
+| 20 | Dynamic retained variables, conditional steps and multi-screen workflows |
+| 21 | Structured execution reports, failure details and screenshots |
+| 22 | SQLite database schema, CRUD, keys and constraints |
+| 23 | Joins, aggregation, CTEs and window functions |
+| 24 | Transactions, indexes and optional SQL Server stored-procedure example |
+| 25 | SQL-backed metadata catalog and database-driven Playwright execution |
 
-Days 1–5 are in `lessons/dayXX/src` and can be executed with Node.js. Days 6–7 are in `lessons/typed`; typecheck with `npm run typecheck`. Use the Playwright tests for Days 8–19.
+Days 1–5 are in `lessons/dayXX/src` and can be executed with Node.js. Days 6–7 are in `lessons/typed`; typecheck with `npm run typecheck`. Use the Playwright tests for Days 8–25.
 
 ## Metadata architecture
 
@@ -78,5 +84,21 @@ Watch the dynamic flow in Chromium:
 ```sh
 npx playwright test -c playwright.engine.config.ts --headed -g "Day 18 dynamic locators"
 ```
+
+### Days 20–25: workflows and database
+
+`workflows/customer-order.json` runs the customer registration and order screens sequentially with a shared execution context. `variableKey` reads a previously retained value. An optional `when` condition compares a data or retained value using `equals` or `notEquals`. Conditional skips and failures are recorded in the execution report, including duration and a best-effort screenshot on failure.
+
+```sh
+npx playwright test -c playwright.engine.config.ts --headed -g "Day 20 business workflow"
+npm run db:seed
+npx playwright test -c playwright.engine.config.ts -g "Day 25 database metadata"
+```
+
+The database requires Node.js 22.13 or later (Node 24 recommended). `npm run db:seed` creates `var/metaflow.sqlite` and populates the scenario catalog from the existing metadata. `METAFLOW_DB_PATH` can point to a separate database file. The regression suite uses isolated in-memory databases. The SQL-backed catalog loads the screen, scenario and test-data documents using a parameterized JOIN and validates them before the engine executes a browser test.
+
+`sql/schema.sql` defines normalized customers, orders and metadata tables. `sql/learning-queries.sql` demonstrates SQL queries, grouping, CTEs, window functions, transactions and indexes. `sql/sqlserver/metadata-procedures.sql` is an optional SQL Server learning example of a stored procedure and `FOR JSON PATH`; the runnable local database uses SQLite and does not require a SQL Server installation.
+
+The current database tests validate the business repository and exercise metadata-driven UI execution from database records. API-backed persistence and integrated UI/API/database checks are the next milestone.
 
 The demo application uses synthetic data and runs locally. Authentication credentials in the demo are fictional. Generated reports, screenshots, downloads and storage state are gitignored.

@@ -1,0 +1,48 @@
+{
+  "id": "TC020",
+  "name": "Create order for retained customer",
+  "screenId": "ORDER",
+  "steps": [
+    {
+      "field": "customer",
+      "action": "fill",
+      "variableKey": "customerId"
+    },
+    {
+      "field": "product",
+      "action": "select",
+      "dataKey": "product"
+    },
+    {
+      "field": "quantity",
+      "action": "fill",
+      "dataKey": "quantity"
+    },
+    {
+      "field": "quantity",
+      "action": "fill",
+      "dataKey": "alternateQuantity",
+      "when": {
+        "source": "data",
+        "key": "useAlternateQuantity",
+        "operator": "equals",
+        "value": "yes"
+      }
+    },
+    {
+      "field": "save",
+      "action": "click",
+      "when": {
+        "source": "retained",
+        "key": "customerId",
+        "operator": "notEquals",
+        "value": ""
+      }
+    },
+    {
+      "field": "status",
+      "action": "verifyText",
+      "dataKey": "expectedMessage"
+    }
+  ]
+}

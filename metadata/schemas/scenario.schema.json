@@ -84,6 +84,43 @@
           "type": "string",
           "minLength": 1,
           "pattern": "\\S"
+        },
+        "variableKey": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "key",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "data",
+                "retained"
+              ]
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "operator": {
+              "enum": [
+                "equals",
+                "notEquals"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          }
         }
       },
       "allOf": [
@@ -105,14 +142,28 @@
             ]
           },
           "then": {
-            "required": [
-              "dataKey"
-            ],
-            "properties": {
-              "dataKey": {
-                "type": "string"
+            "anyOf": [
+              {
+                "required": [
+                  "dataKey"
+                ],
+                "properties": {
+                  "dataKey": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "variableKey"
+                ],
+                "properties": {
+                  "variableKey": {
+                    "type": "string"
+                  }
+                }
               }
-            }
+            ]
           }
         },
         {
@@ -163,6 +214,22 @@
             ],
             "properties": {
               "retainAs": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "dataKey",
+              "variableKey"
+            ],
+            "properties": {
+              "dataKey": {
+                "type": "string"
+              },
+              "variableKey": {
                 "type": "string"
               }
             }

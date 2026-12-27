@@ -34,6 +34,15 @@ export interface StepMetadata extends Pick<ActionParameters, "timeout" | "state"
     action: ActionType;
 
     dataKey?: string;
+    variableKey?: string;
+    when?: StepCondition;
+}
+
+export interface StepCondition {
+    source: "data" | "retained";
+    key: string;
+    operator: "equals" | "notEquals";
+    value: string;
 }
 
 export interface ScenarioMetadata {
@@ -48,3 +57,9 @@ export interface ScenarioMetadata {
 }
 
 export type TestData = Record<string, string>;
+
+export interface WorkflowManifest {
+    id: string;
+    name: string;
+    stages: Array<{ screen: string; scenario: string; data: string }>;
+}

@@ -1,0 +1,16 @@
+{
+  "id": "WF020",
+  "name": "Register customer and create order",
+  "stages": [
+    {
+      "screen": "metadata/screens/customer-actions.json",
+      "scenario": "scenarios/customer-actions.json",
+      "data": "test-data/customer-actions-data.json"
+    },
+    {
+      "screen": "metadata/screens/order.json",
+      "scenario": "scenarios/order-from-customer.json",
+      "data": "test-data/order-from-customer.json"
+    }
+  ]
+}

@@ -87,15 +87,18 @@ function parseScenario(root: unknown): unknown {
         name: node["@name"],
         screenId: node["@screenId"],
         steps: elements(steps.step).map(step => {
-            const item = readObject(step, "scenario/steps/step", ["@field", "@action", "@dataKey", "@timeout", "@state", "@retainAs"]);
+            const item = readObject(step, "scenario/steps/step", ["@field", "@action", "@dataKey", "@variableKey", "@timeout", "@state", "@retainAs", "when"]);
             const timeout = item["@timeout"];
+            const when = Object.hasOwn(item, "when") ? readObject(item.when, "scenario/steps/step/when", ["@source", "@key", "@operator", "@value"]) : undefined;
             return {
                 field: item["@field"],
                 action: item["@action"],
                 ...(Object.hasOwn(item, "@dataKey") ? { dataKey: item["@dataKey"] } : {}),
+                ...(Object.hasOwn(item, "@variableKey") ? { variableKey: item["@variableKey"] } : {}),
                 ...(Object.hasOwn(item, "@timeout") ? { timeout: typeof timeout === "string" && /^\d+$/.test(timeout) ? Number(timeout) : timeout } : {}),
                 ...(Object.hasOwn(item, "@state") ? { state: item["@state"] } : {}),
-                ...(Object.hasOwn(item, "@retainAs") ? { retainAs: item["@retainAs"] } : {})
+                ...(Object.hasOwn(item, "@retainAs") ? { retainAs: item["@retainAs"] } : {}),
+                ...(when ? { when: { source: when["@source"], key: when["@key"], operator: when["@operator"], value: when["@value"] } } : {})
             };
         })
     };

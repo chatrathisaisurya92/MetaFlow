@@ -1,6 +1,6 @@
 {
   "name": "metaflow",
-  "version": "0.18.0",
+  "version": "0.24.0",
   "private": true,
   "description": "Metadata-driven Playwright automation framework",
   "scripts": {
@@ -9,12 +9,14 @@
     "test:engine": "playwright test -c playwright.engine.config.ts",
     "test:auth": "playwright test -c playwright.auth.config.ts",
     "test:parallel": "playwright test -c playwright.parallel.config.ts",
-    "test:all": "npm run typecheck && npm test && npm run test:engine && npm run test:auth && npm run test:parallel"
+    "test:all": "npm run typecheck && npm test && npm run test:engine && npm run test:auth && npm run test:parallel",
+    "db:seed": "tsx src/db/seed-cli.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@types/node": "^24.0.0",
     "http-server": "^14.1.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   },
   "dependencies": {

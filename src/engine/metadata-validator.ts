@@ -2,13 +2,15 @@ import Ajv, { type ValidateFunction } from "ajv";
 import screenSchema from "../../metadata/schemas/screen.schema.json";
 import scenarioSchema from "../../metadata/schemas/scenario.schema.json";
 import testDataSchema from "../../metadata/schemas/test-data.schema.json";
-import type { ScreenMetadata, ScenarioMetadata, TestData } from "./types.js";
+import workflowSchema from "../../metadata/schemas/workflow.schema.json";
+import type { ScreenMetadata, ScenarioMetadata, TestData, WorkflowManifest } from "./types.js";
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 
 const screenValidator = ajv.compile<ScreenMetadata>(screenSchema);
 const scenarioValidator = ajv.compile<ScenarioMetadata>(scenarioSchema);
 const testDataValidator = ajv.compile<TestData>(testDataSchema);
+const workflowValidator = ajv.compile<WorkflowManifest>(workflowSchema);
 
 function validate<T>(validator: ValidateFunction<T>, value: unknown, source: string): T {
     if (!validator(value)) {
@@ -33,6 +35,10 @@ export class MetadataValidator {
         return validate(testDataValidator, value, source);
     }
 
+    workflow(value: unknown, source = "workflow"): WorkflowManifest {
+        return validate(workflowValidator, value, source);
+    }
+
     validateExecution(screen: ScreenMetadata, scenario: ScenarioMetadata, data: TestData): void {
         this.screen(screen);
         this.scenario(scenario);
@@ -49,6 +55,9 @@ export class MetadataValidator {
             }
             if (step.dataKey !== undefined && !Object.hasOwn(data, step.dataKey)) {
                 throw new Error(`${location}: Test data missing: ${step.dataKey}`);
+            }
+            if (step.when?.source === "data" && !Object.hasOwn(data, step.when.key)) {
+                throw new Error(`${location}: Condition data missing: ${step.when.key}`);
             }
         }
     }

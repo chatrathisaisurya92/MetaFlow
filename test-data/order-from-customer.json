@@ -1,0 +1,7 @@
+{
+  "product": "Laptop",
+  "quantity": "2",
+  "alternateQuantity": "4",
+  "useAlternateQuantity": "no",
+  "expectedMessage": "Order created: CUST-1001 - Laptop x 2"
+}
