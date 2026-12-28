@@ -1,0 +1,33 @@
+{
+  "id": "TS006",
+  "name": "Toolshop API product catalog and categories",
+  "screenId": "TOOLSHOP",
+  "steps": [],
+  "apiChecks": [
+    {
+      "name": "Product catalog",
+      "method": "GET",
+      "path": "/products",
+      "status": 200,
+      "arrayKey": "data",
+      "requiredKeys": [
+        "id",
+        "name",
+        "price"
+      ]
+    },
+    {
+      "name": "Product search",
+      "method": "GET",
+      "path": "/products?q=hammer",
+      "status": 200,
+      "arrayKey": "data",
+      "itemName": "Claw Hammer with Shock Reduction Grip",
+      "requiredKeys": [
+        "id",
+        "name",
+        "price"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "AE006",
+  "name": "Automation Exercise API products, search and invalid request",
+  "screenId": "AUTOMATION_EXERCISE",
+  "steps": [],
+  "apiChecks": [
+    {
+      "name": "Product catalog",
+      "method": "GET",
+      "path": "/api/productsList",
+      "status": 200,
+      "responseCode": 200,
+      "arrayKey": "products",
+      "itemName": "Blue Top",
+      "requiredKeys": [
+        "id",
+        "name",
+        "price"
+      ]
+    },
+    {
+      "name": "Search Blue Top",
+      "method": "POST",
+      "path": "/api/searchProduct",
+      "form": {
+        "search_product": "Blue Top"
+      },
+      "status": 200,
+      "responseCode": 200,
+      "arrayKey": "products",
+      "itemName": "Blue Top"
+    },
+    {
+      "name": "Missing search parameter",
+      "method": "POST",
+      "path": "/api/searchProduct",
+      "form": {},
+      "status": 200,
+      "responseCode": 400
+    }
+  ]
+}

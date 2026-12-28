@@ -34,6 +34,7 @@ export class ExecutionEngine {
             runId: randomUUID(), scenarioId: scenario.id, screenId: screen.screenId,
             status: "running", startedAt: new Date(started).toISOString(), steps: []
         };
+        const executionData = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value.replaceAll("{{unique}}", report.runId.slice(0, 12))]));
         const runStep = this.options.step ?? ((name, work) => test.step(name, work));
         const log = this.options.log ?? console.log;
         let currentStep = `${scenario.id} | Navigate to ${screen.screenId}`;
@@ -49,14 +50,14 @@ export class ExecutionEngine {
                 report.steps.push(result);
                 try {
                     await runStep(currentStep, async () => {
-                        if (!shouldExecute(step, data, context)) {
+                        if (!shouldExecute(step, executionData, context)) {
                             result.status = "skipped";
                             result.message = "Condition was not met";
                             log(`SKIP: ${currentStep}`);
                             return;
                         }
                         const locator = this.resolver.resolve(page, screen, step.field);
-                        const value = resolveStepValue(step, data, context);
+                        const value = resolveStepValue(step, executionData, context);
                         await this.executor.execute(step.action, locator, value, {
                             fieldName: step.field, timeout: step.timeout, state: step.state, retainAs: step.retainAs
                         }, context);
@@ -84,6 +85,14 @@ export class ExecutionEngine {
                 report.screenshot = filename;
             } catch {
                 // A closed browser or unavailable filesystem must not hide the original failure.
+            }
+            // If a demo account was created before a later UI failure, clean up only our generated account.
+            if (screen.screenId === "EXERCISE_ACCOUNT" && /^metaflow-[a-f0-9-]+@example\.com$/.test(executionData.signupEmail ?? "") && report.steps.some(step => step.field === "create")) {
+                try {
+                    await page.request.delete("https://www.automationexercise.com/api/deleteAccount", {
+                        form: { email: executionData.signupEmail, password: executionData.password }, timeout: 10000
+                    });
+                } catch { /* preserve original failure */ }
             }
             throw new ExecutionFailure(`FAILED: ${currentStep}`, report, cause);
         } finally {

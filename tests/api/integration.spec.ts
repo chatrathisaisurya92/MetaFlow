@@ -37,7 +37,7 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await page.getByLabel("API token (if configured)").blur();
     await expect(page.locator("#scenario option")).toHaveCount(3);
     await page.getByLabel("Website").selectOption("toolshop");
-    await expect(page.locator("#scenario option")).toHaveCount(2);
+    await expect(page.locator("#scenario option")).toHaveCount(6);
     await expect(page.getByLabel("Scenario")).toHaveValue("TS001");
     await page.getByLabel("Website").selectOption("automation-exercise");
     await expect(page.getByLabel("Scenario")).toHaveValue("AE001");

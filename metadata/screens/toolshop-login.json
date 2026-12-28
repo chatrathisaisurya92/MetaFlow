@@ -1,0 +1,22 @@
+{
+  "screenId": "TOOLSHOP_LOGIN",
+  "url": "https://practicesoftwaretesting.com/auth/login",
+  "fields": {
+    "email": {
+      "type": "textbox",
+      "locator": "[data-test=\"email\"]"
+    },
+    "password": {
+      "type": "textbox",
+      "locator": "[data-test=\"password\"]"
+    },
+    "login": {
+      "type": "button",
+      "locator": "[data-test=\"login-submit\"]"
+    },
+    "error": {
+      "type": "text",
+      "locator": "[data-test=\"login-error\"]"
+    }
+  }
+}

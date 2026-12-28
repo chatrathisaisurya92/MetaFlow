@@ -54,6 +54,19 @@ export interface ScenarioMetadata {
     screenId: string;
 
     steps: StepMetadata[];
+    apiChecks?: ApiCheck[];
+}
+
+export interface ApiCheck {
+    name: string;
+    method: "GET" | "POST";
+    path: string;
+    form?: Record<string, string>;
+    status: number;
+    responseCode?: number;
+    arrayKey?: string;
+    itemName?: string;
+    requiredKeys?: string[];
 }
 
 export type TestData = Record<string, string>;

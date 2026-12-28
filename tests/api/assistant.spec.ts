@@ -50,7 +50,7 @@ test("AI catalog requests stay scoped to the named public website", async () => 
         override async chat(_system: string, input: string): Promise<string> {
             const { website, scenarios } = JSON.parse(input);
             expect(website).toBe("toolshop");
-            expect(scenarios.map((row: { scenarioId: string }) => row.scenarioId)).toEqual(["TS001", "TS002"]);
+            expect(scenarios.map((row: { scenarioId: string }) => row.scenarioId)).toEqual(["TS001", "TS002", "TS003", "TS004", "TS005", "TS006"]);
             return JSON.stringify({ action: "list", scenarioId: "", message: "" });
         }
     }

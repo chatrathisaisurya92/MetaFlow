@@ -1,0 +1,30 @@
+{
+  "id": "TS004",
+  "name": "Toolshop invalid login rejection",
+  "screenId": "TOOLSHOP_LOGIN",
+  "steps": [
+    {
+      "field": "email",
+      "action": "fill",
+      "dataKey": "email",
+      "timeout": 20000
+    },
+    {
+      "field": "password",
+      "action": "fill",
+      "dataKey": "password",
+      "timeout": 20000
+    },
+    {
+      "field": "login",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "error",
+      "action": "verifyText",
+      "dataKey": "error",
+      "timeout": 20000
+    }
+  ]
+}

@@ -18,6 +18,7 @@ export interface ExecutionReport {
     steps: StepReport[];
     error?: string;
     screenshot?: string;
+    trace?: string;
 }
 
 export class ExecutionFailure extends Error {

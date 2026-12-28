@@ -27,9 +27,65 @@
     },
     "steps": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 0,
       "items": {
         "$ref": "#/definitions/step"
+      }
+    },
+    "apiChecks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "method",
+          "path",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "enum": [
+              "GET",
+              "POST"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "form": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "responseCode": {
+            "type": "integer"
+          },
+          "arrayKey": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "requiredKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     }
   },
@@ -236,6 +292,32 @@
           }
         }
       ]
+    }
+  },
+  "if": {
+    "required": [
+      "apiChecks"
+    ],
+    "properties": {
+      "apiChecks": {
+        "type": "array"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "steps": {
+        "type": "array",
+        "maxItems": 0
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "steps": {
+        "type": "array",
+        "minItems": 1
+      }
     }
   }
 }

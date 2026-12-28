@@ -1,0 +1,112 @@
+{
+  "id": "TS003",
+  "name": "Toolshop register new account and verify login",
+  "screenId": "TOOLSHOP_ACCOUNT",
+  "steps": [
+    {
+      "field": "first",
+      "action": "fill",
+      "dataKey": "first",
+      "timeout": 20000
+    },
+    {
+      "field": "last",
+      "action": "fill",
+      "dataKey": "last",
+      "timeout": 20000
+    },
+    {
+      "field": "dob",
+      "action": "fill",
+      "dataKey": "dob",
+      "timeout": 20000
+    },
+    {
+      "field": "country",
+      "action": "select",
+      "dataKey": "country",
+      "timeout": 20000
+    },
+    {
+      "field": "postal",
+      "action": "fill",
+      "dataKey": "postal",
+      "timeout": 20000
+    },
+    {
+      "field": "house",
+      "action": "fill",
+      "dataKey": "house",
+      "timeout": 20000
+    },
+    {
+      "field": "street",
+      "action": "fill",
+      "dataKey": "street",
+      "timeout": 20000
+    },
+    {
+      "field": "city",
+      "action": "fill",
+      "dataKey": "city",
+      "timeout": 20000
+    },
+    {
+      "field": "state",
+      "action": "fill",
+      "dataKey": "state",
+      "timeout": 20000
+    },
+    {
+      "field": "phone",
+      "action": "fill",
+      "dataKey": "phone",
+      "timeout": 20000
+    },
+    {
+      "field": "email",
+      "action": "fill",
+      "dataKey": "email",
+      "timeout": 20000
+    },
+    {
+      "field": "password",
+      "action": "fill",
+      "dataKey": "password",
+      "timeout": 20000
+    },
+    {
+      "field": "register",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "login",
+      "action": "verifyVisible",
+      "timeout": 20000
+    },
+    {
+      "field": "email",
+      "action": "fill",
+      "dataKey": "email",
+      "timeout": 20000
+    },
+    {
+      "field": "password",
+      "action": "fill",
+      "dataKey": "password",
+      "timeout": 20000
+    },
+    {
+      "field": "login",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "account",
+      "action": "verifyText",
+      "dataKey": "account",
+      "timeout": 20000
+    }
+  ]
+}

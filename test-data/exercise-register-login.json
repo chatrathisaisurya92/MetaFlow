@@ -1,0 +1,19 @@
+{
+  "signupName": "MetaFlow",
+  "signupEmail": "metaflow-{{unique}}@example.com",
+  "password": "MetaFlow2027!",
+  "first": "Meta",
+  "last": "Flow",
+  "address": "10 Demo Street",
+  "country": "United States",
+  "state": "New York",
+  "city": "New York",
+  "zipcode": "10001",
+  "mobile": "2025550101",
+  "created": "Account Created!",
+  "loggedIn": "Logged in as MetaFlow",
+  "deleted": "Account Deleted!",
+  "search": "Blue Top",
+  "deliveryCity": "New York New York 10001",
+  "total": "Rs. 500"
+}

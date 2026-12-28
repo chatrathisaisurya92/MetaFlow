@@ -1,0 +1,22 @@
+{
+  "screenId": "EXERCISE_LOGIN",
+  "url": "https://www.automationexercise.com/login",
+  "fields": {
+    "email": {
+      "type": "textbox",
+      "locator": "[data-qa=\"login-email\"]"
+    },
+    "password": {
+      "type": "textbox",
+      "locator": "[data-qa=\"login-password\"]"
+    },
+    "login": {
+      "type": "button",
+      "locator": "[data-qa=\"login-button\"]"
+    },
+    "error": {
+      "type": "text",
+      "locator": ".login-form p"
+    }
+  }
+}

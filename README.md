@@ -150,7 +150,17 @@ Select **Website** in the dashboard to choose the local demo, [Toolshop](https:/
 | --- | --- | --- |
 | TS001 | Toolshop | Search hammer and verify the product |
 | TS002 | Toolshop | Search hammer, add one item, verify item, quantity and cart total |
+| TS003 | Toolshop | Register a synthetic account and verify successful login |
+| TS004 | Toolshop | Reject invalid login credentials |
+| TS005 | Toolshop | Register, sign in, add product, complete billing and reach payment options |
+| TS006 | Toolshop | Public API product catalog and hammer search checks |
 | AE001 | Automation Exercise | Search Blue Top and verify results |
 | AE002 | Automation Exercise | Search Blue Top, add one item and verify cart total |
+| AE003 | Automation Exercise | Register, log out, log in and delete the synthetic account |
+| AE004 | Automation Exercise | Reject invalid login credentials |
+| AE005 | Automation Exercise | Register, sign in, verify delivery address and checkout total, delete the test account |
+| AE006 | Automation Exercise | Product catalog, search API and missing-parameter negative check |
 
-The public-site suite uses session-local carts and does not place purchases. Prices are expected values recorded in metadata and may change when the practice websites update. Run `npm run test:external` for live verification or append `-- --headed` to watch it. The standard local regression suite and CI remain independent of public site availability. API clients can pass `website: "toolshop"` or `website: "automation-exercise"` to `/api/runs`; the default remains `local`. The internal API token is not attached to external browser contexts.
+The public-site suite uses session-local carts, unique synthetic test emails and checkout review/payment screens without submitting an order or payment. Automation Exercise deletes generated accounts on successful flows and attempts documented API cleanup after a failure. Toolshop test accounts are synthetic and remain in the shared demo if no supported customer deletion is available. Prices are expected values recorded in metadata and may change when the practice websites update. Each public UI scenario uses a fresh browser context. API-only scenarios use Playwright HTTP requests and report the HTTP status, expected API response code, and record checks in the same run history. Run `npm run test:external` for live verification or append `-- --headed` to watch UI steps. The standard local regression suite and CI remain independent of public site availability. API clients can pass `website: "toolshop"` or `website: "automation-exercise"` to `/api/runs`; the default remains `local`. The internal API token is not attached to external browser contexts.
+
+Natural-language examples: `Run Toolshop registration and login`, `Run Automation Exercise invalid login`, `Run Toolshop checkout`, `Run Automation Exercise API testing`. Catalog references: [Automation Exercise test cases](https://www.automationexercise.com/test_cases), [Automation Exercise API list](https://www.automationexercise.com/api_list), [Toolshop Swagger API](https://api.practicesoftwaretesting.com/api/documentation).

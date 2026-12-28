@@ -1,0 +1,114 @@
+{
+  "screenId": "TOOLSHOP_ACCOUNT",
+  "url": "https://practicesoftwaretesting.com/auth/register",
+  "fields": {
+    "first": {
+      "type": "textbox",
+      "locator": "[data-test=\"first-name\"]"
+    },
+    "last": {
+      "type": "textbox",
+      "locator": "[data-test=\"last-name\"]"
+    },
+    "dob": {
+      "type": "textbox",
+      "locator": "[data-test=\"dob\"]"
+    },
+    "country": {
+      "type": "dropdown",
+      "locator": "[data-test=\"country\"]"
+    },
+    "postal": {
+      "type": "textbox",
+      "locator": "[data-test=\"postal_code\"]"
+    },
+    "house": {
+      "type": "textbox",
+      "locator": "[data-test=\"house_number\"]"
+    },
+    "street": {
+      "type": "textbox",
+      "locator": "[data-test=\"street\"]"
+    },
+    "city": {
+      "type": "textbox",
+      "locator": "[data-test=\"city\"]"
+    },
+    "state": {
+      "type": "textbox",
+      "locator": "[data-test=\"state\"]"
+    },
+    "phone": {
+      "type": "textbox",
+      "locator": "[data-test=\"phone\"]"
+    },
+    "email": {
+      "type": "textbox",
+      "locator": "[data-test=\"email\"]"
+    },
+    "password": {
+      "type": "textbox",
+      "locator": "[data-test=\"password\"]"
+    },
+    "register": {
+      "type": "button",
+      "locator": "[data-test=\"register-submit\"]"
+    },
+    "login": {
+      "type": "button",
+      "locator": "[data-test=\"login-submit\"]"
+    },
+    "account": {
+      "type": "text",
+      "locator": "[data-test=\"nav-menu\"]"
+    },
+    "home": {
+      "type": "button",
+      "locator": "[data-test=\"nav-home\"]"
+    },
+    "search": {
+      "type": "textbox",
+      "locator": "[data-test=\"search-query\"]"
+    },
+    "searchButton": {
+      "type": "button",
+      "locator": "[data-test=\"search-submit\"]"
+    },
+    "hammer": {
+      "type": "text",
+      "locator": {
+        "type": "text",
+        "value": "Claw Hammer with Shock Reduction Grip",
+        "exact": true
+      }
+    },
+    "addCart": {
+      "type": "button",
+      "locator": "[data-test=\"add-to-cart\"]"
+    },
+    "cart": {
+      "type": "button",
+      "locator": "[data-test=\"nav-cart\"]"
+    },
+    "cartTotal": {
+      "type": "text",
+      "locator": "[data-test=\"cart-total\"]"
+    },
+    "proceed1": {
+      "type": "button",
+      "locator": "[data-test=\"proceed-1\"]"
+    },
+    "proceed2": {
+      "type": "button",
+      "locator": "[data-test=\"proceed-2\"]"
+    },
+    "proceed3": {
+      "type": "button",
+      "locator": "[data-test=\"proceed-3\"]"
+    },
+    "paymentMethod": {
+      "type": "dropdown",
+      "locator": "[data-test=\"payment-method\"]"
+    }
+  }
+}

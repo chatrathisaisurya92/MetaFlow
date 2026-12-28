@@ -1,0 +1,138 @@
+{
+  "screenId": "EXERCISE_ACCOUNT",
+  "url": "https://www.automationexercise.com/login",
+  "fields": {
+    "signupName": {
+      "type": "textbox",
+      "locator": "[data-qa=\"signup-name\"]"
+    },
+    "signupEmail": {
+      "type": "textbox",
+      "locator": "[data-qa=\"signup-email\"]"
+    },
+    "signup": {
+      "type": "button",
+      "locator": "[data-qa=\"signup-button\"]"
+    },
+    "gender": {
+      "type": "radio",
+      "locator": "#id_gender1"
+    },
+    "password": {
+      "type": "textbox",
+      "locator": "[data-qa=\"password\"]"
+    },
+    "first": {
+      "type": "textbox",
+      "locator": "[data-qa=\"first_name\"]"
+    },
+    "last": {
+      "type": "textbox",
+      "locator": "[data-qa=\"last_name\"]"
+    },
+    "address": {
+      "type": "textbox",
+      "locator": "[data-qa=\"address\"]"
+    },
+    "country": {
+      "type": "dropdown",
+      "locator": "[data-qa=\"country\"]"
+    },
+    "state": {
+      "type": "textbox",
+      "locator": "[data-qa=\"state\"]"
+    },
+    "city": {
+      "type": "textbox",
+      "locator": "[data-qa=\"city\"]"
+    },
+    "zipcode": {
+      "type": "textbox",
+      "locator": "[data-qa=\"zipcode\"]"
+    },
+    "mobile": {
+      "type": "textbox",
+      "locator": "[data-qa=\"mobile_number\"]"
+    },
+    "create": {
+      "type": "button",
+      "locator": "[data-qa=\"create-account\"]"
+    },
+    "created": {
+      "type": "text",
+      "locator": "[data-qa=\"account-created\"]"
+    },
+    "continue": {
+      "type": "button",
+      "locator": "[data-qa=\"continue-button\"]"
+    },
+    "loggedIn": {
+      "type": "text",
+      "locator": "a:has-text(\"Logged in as\")"
+    },
+    "logout": {
+      "type": "button",
+      "locator": "a[href=\"/logout\"]"
+    },
+    "loginEmail": {
+      "type": "textbox",
+      "locator": "[data-qa=\"login-email\"]"
+    },
+    "loginPassword": {
+      "type": "textbox",
+      "locator": "[data-qa=\"login-password\"]"
+    },
+    "login": {
+      "type": "button",
+      "locator": "[data-qa=\"login-button\"]"
+    },
+    "deleteAccount": {
+      "type": "button",
+      "locator": "a[href=\"/delete_account\"]"
+    },
+    "deleted": {
+      "type": "text",
+      "locator": "[data-qa=\"account-deleted\"]"
+    },
+    "products": {
+      "type": "button",
+      "locator": "a[href=\"/products\"]"
+    },
+    "search": {
+      "type": "textbox",
+      "locator": "#search_product"
+    },
+    "searchButton": {
+      "type": "button",
+      "locator": "#submit_search"
+    },
+    "viewProduct": {
+      "type": "button",
+      "locator": "a[href=\"/product_details/1\"]"
+    },
+    "addCart": {
+      "type": "button",
+      "locator": ".product-information button.cart"
+    },
+    "viewCart": {
+      "type": "button",
+      "locator": "#cartModal a[href=\"/view_cart\"]"
+    },
+    "checkout": {
+      "type": "button",
+      "locator": ".check_out"
+    },
+    "delivery": {
+      "type": "text",
+      "locator": "#address_delivery"
+    },
+    "deliveryCity": {
+      "type": "text",
+      "locator": "#address_delivery .address_city"
+    },
+    "reviewTotal": {
+      "type": "text",
+      "locator": "#cart_info tr:has-text(\"Total Amount\") .cart_total_price"
+    }
+  }
+}

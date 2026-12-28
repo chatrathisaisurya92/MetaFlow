@@ -67,7 +67,7 @@ async function main() {
     });
     app.get("/api/runs/:id/artifacts/:file", (req, res) => {
         const run = runs.get(req.params.id);
-        if (!run || ![run.trace, ...run.reports.map(report => report.screenshot && basename(report.screenshot))].includes(req.params.file)) {
+        if (!run || ![run.trace, ...run.reports.flatMap(report => [report.trace, report.screenshot && basename(report.screenshot)])].includes(req.params.file)) {
             res.status(404).json({ error: "Artifact not found" }); return;
         }
         res.sendFile(resolve(artifacts, run.id, req.params.file));

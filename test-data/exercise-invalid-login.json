@@ -1,0 +1,5 @@
+{
+  "email": "metaflow-{{unique}}@example.invalid",
+  "password": "Invalid2027!",
+  "error": "Your email or password is incorrect!"
+}

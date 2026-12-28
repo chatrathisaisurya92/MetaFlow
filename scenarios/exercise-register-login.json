@@ -1,0 +1,144 @@
+{
+  "id": "AE003",
+  "name": "Automation Exercise register, logout, login and delete synthetic account",
+  "screenId": "EXERCISE_ACCOUNT",
+  "steps": [
+    {
+      "field": "signupName",
+      "action": "fill",
+      "dataKey": "signupName",
+      "timeout": 20000
+    },
+    {
+      "field": "signupEmail",
+      "action": "fill",
+      "dataKey": "signupEmail",
+      "timeout": 20000
+    },
+    {
+      "field": "signup",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "gender",
+      "action": "check",
+      "timeout": 20000
+    },
+    {
+      "field": "password",
+      "action": "fill",
+      "dataKey": "password",
+      "timeout": 20000
+    },
+    {
+      "field": "first",
+      "action": "fill",
+      "dataKey": "first",
+      "timeout": 20000
+    },
+    {
+      "field": "last",
+      "action": "fill",
+      "dataKey": "last",
+      "timeout": 20000
+    },
+    {
+      "field": "address",
+      "action": "fill",
+      "dataKey": "address",
+      "timeout": 20000
+    },
+    {
+      "field": "country",
+      "action": "select",
+      "dataKey": "country",
+      "timeout": 20000
+    },
+    {
+      "field": "state",
+      "action": "fill",
+      "dataKey": "state",
+      "timeout": 20000
+    },
+    {
+      "field": "city",
+      "action": "fill",
+      "dataKey": "city",
+      "timeout": 20000
+    },
+    {
+      "field": "zipcode",
+      "action": "fill",
+      "dataKey": "zipcode",
+      "timeout": 20000
+    },
+    {
+      "field": "mobile",
+      "action": "fill",
+      "dataKey": "mobile",
+      "timeout": 20000
+    },
+    {
+      "field": "create",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "created",
+      "action": "verifyText",
+      "dataKey": "created",
+      "timeout": 20000
+    },
+    {
+      "field": "continue",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "loggedIn",
+      "action": "verifyText",
+      "dataKey": "loggedIn",
+      "timeout": 20000
+    },
+    {
+      "field": "logout",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "loginEmail",
+      "action": "fill",
+      "dataKey": "signupEmail",
+      "timeout": 20000
+    },
+    {
+      "field": "loginPassword",
+      "action": "fill",
+      "dataKey": "password",
+      "timeout": 20000
+    },
+    {
+      "field": "login",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "loggedIn",
+      "action": "verifyText",
+      "dataKey": "loggedIn",
+      "timeout": 20000
+    },
+    {
+      "field": "deleteAccount",
+      "action": "click",
+      "timeout": 20000
+    },
+    {
+      "field": "deleted",
+      "action": "verifyText",
+      "dataKey": "deleted",
+      "timeout": 20000
+    }
+  ]
+}
