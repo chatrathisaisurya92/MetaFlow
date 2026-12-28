@@ -6,17 +6,17 @@ import { ExecutionEngine } from "../engine/execution-engine.js";
 import { ExecutionFailure } from "../engine/execution-report.js";
 import { ActionExecutor } from "../engine/action-executor.js";
 import { LocatorResolver } from "../engine/locator-resolver.js";
-import { RunStore, type Run } from "./run-store.js";
+import { RunStore, type Run, type BrowserMode } from "./run-store.js";
 
 export class RunService {
     private queue = Promise.resolve();
     constructor(private readonly metadata: MetadataStore, public readonly runs: RunStore, private readonly baseURL: string,
         private readonly token?: string, private readonly artifacts = "artifacts/service-runs") {}
 
-    submit(ids: string[], previousId?: string): Run {
+    submit(ids: string[], previousId?: string, browserMode: BrowserMode = "headless"): Run {
         const scenarios = [...new Set(ids.flatMap(id => id === "TC020" ? ["TC018", id] : [id]))];
         for (const id of scenarios) this.metadata.get(id);
-        const run = this.runs.create(scenarios, previousId);
+        const run = this.runs.create(scenarios, previousId, browserMode);
         this.queue = this.queue.then(() => this.execute(run)).catch(error => console.error("Run queue error", error));
         return run;
     }
@@ -26,7 +26,7 @@ export class RunService {
         const directory = join(this.artifacts, run.id);
         try {
             await mkdir(directory, { recursive: true });
-            const browser = await chromium.launch();
+            const browser = await chromium.launch({ headless: run.browserMode !== "headed", slowMo: run.browserMode === "headed" ? 350 : 0 });
             try {
                 const context = await browser.newContext({ baseURL: this.baseURL,
                     extraHTTPHeaders: this.token ? { Authorization: "Bearer " + this.token } : {} });

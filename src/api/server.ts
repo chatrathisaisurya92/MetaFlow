@@ -35,17 +35,18 @@ async function main() {
         res.json(run);
     });
     app.post("/api/runs", (req, res) => {
-        const { mode, scenarioId } = req.body ?? {};
+        const { mode, scenarioId, browserMode = "headless" } = req.body ?? {};
+        if (browserMode !== "headless" && browserMode !== "headed") { res.status(400).json({ error: "Select headless or headed browser mode" }); return; }
         const ids = mode === "full" ? catalog.list().map(row => row.scenarioId) : mode === "quick" ? [typeof scenarioId === "string" ? scenarioId : "TC001"] : [];
         if (!ids.length) { res.status(400).json({ error: "Select quick or full mode" }); return; }
-        res.status(202).json(service.submit(ids));
+        res.status(202).json(service.submit(ids, undefined, browserMode));
     });
     app.post("/api/runs/:id/rerun", (req, res) => {
         const prior = runs.get(req.params.id);
         if (!prior) { res.status(404).json({ error: "Run not found" }); return; }
         if (prior.status === "running" || prior.status === "queued") { res.status(409).json({ error: "Run still active" }); return; }
         const failed = prior.reports.filter(report => report.status === "failed").map(report => report.scenarioId);
-        res.status(202).json(service.submit(failed.length ? failed : prior.scenarios, prior.id));
+        res.status(202).json(service.submit(failed.length ? failed : prior.scenarios, prior.id, prior.browserMode));
     });
     app.get("/api/runs/:id/artifacts/:file", (req, res) => {
         const run = runs.get(req.params.id);

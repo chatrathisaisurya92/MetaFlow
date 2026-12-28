@@ -36,9 +36,13 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await page.getByLabel("API token (if configured)").fill("test-token");
     await page.getByLabel("API token (if configured)").blur();
     await expect(page.locator("#scenario option")).toHaveCount(3);
+    await expect(page.getByLabel("Browser mode")).toHaveValue("headless");
+    await expect(page.getByLabel("Browser mode").locator("option")).toHaveCount(2);
+    expect((await request.post("/api/runs", { data: { mode: "quick", browserMode: "invalid" } })).status()).toBe(400);
     await page.getByRole("button",{name:"Quick run"}).click();
     await expect.poll(async()=>{const runs=await (await request.get("/api/runs")).json();return runs[0]?.status},{timeout:60000}).toBe("passed");
     const quick=(await (await request.get("/api/runs")).json())[0];
+    expect(quick.browserMode).toBe("headless");
     expect((await request.get("/api/runs/"+quick.id+"/artifacts/trace.zip")).ok()).toBeTruthy();
     const response=await request.post("/api/runs",{data:{mode:"full"}});
     expect(response.status()).toBe(202);
@@ -46,5 +50,6 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await expect.poll(async()=> (await (await request.get("/api/runs/"+full.id)).json()).status,{timeout:60000}).toBe("passed");
     const rerun=await (await request.post("/api/runs/"+full.id+"/rerun")).json();
     expect(rerun.previousId).toBe(full.id);
+    expect(rerun.browserMode).toBe("headless");
     await expect.poll(async()=> (await (await request.get("/api/runs/"+rerun.id)).json()).status,{timeout:60000}).toBe("passed");
 });

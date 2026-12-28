@@ -2,9 +2,12 @@ import type { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import type { ExecutionReport } from "../engine/execution-report.js";
 
+export type BrowserMode = "headless" | "headed";
+
 export interface Run {
     id: string;
     scenarios: string[];
+    browserMode?: BrowserMode;
     status: "queued" | "running" | "passed" | "failed";
     createdAt: string;
     finishedAt?: string;
@@ -18,8 +21,8 @@ export class RunStore {
     constructor(private readonly db: DatabaseSync) {
         db.exec("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, body TEXT NOT NULL CHECK(json_valid(body)))");
     }
-    create(scenarios: string[], previousId?: string): Run {
-        const run: Run = { id: randomUUID(), scenarios, status: "queued", createdAt: new Date().toISOString(), reports: [], previousId };
+    create(scenarios: string[], previousId?: string, browserMode: BrowserMode = "headless"): Run {
+        const run: Run = { id: randomUUID(), scenarios, browserMode, status: "queued", createdAt: new Date().toISOString(), reports: [], previousId };
         this.db.prepare("INSERT INTO runs VALUES (?, ?, ?)").run(run.id, run.createdAt, JSON.stringify(run));
         return run;
     }

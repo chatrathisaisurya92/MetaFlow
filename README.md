@@ -103,6 +103,8 @@ The database requires Node.js 22.13 or later (Node 24 recommended). `npm run db:
 
 Run `npm run start`, then open `http://127.0.0.1:4180`. The server seeds the metadata catalog, serves the local dashboard and binds to loopback. Select a scenario for a quick run or start the complete catalog as a regression. The order scenario automatically includes the customer prerequisite. Status and step reports are persisted in SQLite. Select View to inspect steps and download traces or failure screenshots. Rerun executes failed scenarios, or the original selection when nothing failed, and links the previous run for comparison.
 
+Use the Browser mode selector to choose **Headless (background)** or **Headed (visible browser)** before starting a quick run or full regression. Headed runs slow down browser actions slightly for easier viewing, then close the browser at completion. Reruns preserve the original browser mode. API callers may send `browserMode: "headed"`; omitted mode defaults to headless.
+
 Run `npm run test:api` for REST authentication, API CRUD, browser-to-API-to-database verification and dashboard execution history. The suite uses a separate SQLite database and a test token. `npm run test:all` also runs all existing UI suites. The `demo/persist-customer.html` form exercises a real API-backed customer submission.
 
 Import `docs/MetaFlow.postman_collection.json` into Postman for manual API practice. Set its `baseUrl` and optional `token` variables, then run Health, List scenarios, Quick run and Run details.
