@@ -1,0 +1,69 @@
+{
+  "id": "AE002",
+  "name": "Automation Exercise search Blue Top, add to cart and verify total",
+  "screenId": "AUTOMATION_EXERCISE",
+  "steps": [
+    {
+      "field": "search",
+      "action": "fill",
+      "dataKey": "search",
+      "timeout": 15000
+    },
+    {
+      "field": "searchButton",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "resultsHeading",
+      "action": "verifyText",
+      "dataKey": "heading",
+      "timeout": 15000
+    },
+    {
+      "field": "blueTop",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "viewProduct",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "productName",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "addToCart",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "viewCart",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "cartItem",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "cartQuantity",
+      "action": "verifyText",
+      "dataKey": "quantity",
+      "timeout": 15000
+    },
+    {
+      "field": "cartTotal",
+      "action": "verifyText",
+      "dataKey": "total",
+      "timeout": 15000
+    }
+  ]
+}

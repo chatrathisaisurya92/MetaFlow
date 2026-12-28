@@ -1,0 +1,30 @@
+{
+  "id": "AE001",
+  "name": "Automation Exercise search Blue Top and verify results",
+  "screenId": "AUTOMATION_EXERCISE",
+  "steps": [
+    {
+      "field": "search",
+      "action": "fill",
+      "dataKey": "search",
+      "timeout": 15000
+    },
+    {
+      "field": "searchButton",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "resultsHeading",
+      "action": "verifyText",
+      "dataKey": "heading",
+      "timeout": 15000
+    },
+    {
+      "field": "blueTop",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    }
+  ]
+}

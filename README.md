@@ -137,3 +137,20 @@ Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog res
 Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and enter a natural-language request in the **AI automation assistant** panel. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The browser mode follows the dashboard selector. After a run finishes, select View and choose **Analyze selected run** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
 
 Configuration: `METAFLOW_OLLAMA_URL` defaults to `http://127.0.0.1:11434`; `METAFLOW_OLLAMA_MODEL` defaults to `qwen2.5:3b`. No external API key is required. Model loading and generation can take time on CPU. The automated test suite uses an injected test model with real MCP calls; the dashboard uses the configured Ollama model.
+
+## Public practice websites
+
+Select **Website** in the dashboard to choose the local demo, [Toolshop](https://practicesoftwaretesting.com/) or [Automation Exercise](https://www.automationexercise.com/). Quick run uses the chosen scenario; full regression executes only the selected website's catalog. The AI assistant honors the selection and can switch to a website explicitly named in the request. Examples:
+
+- `Run Toolshop hammer add to cart and verify total` (TS002).
+- `Run Automation Exercise Blue Top search` (AE001).
+- `Run the full regression` after selecting a website.
+
+| Scenario | Website | Workflow |
+| --- | --- | --- |
+| TS001 | Toolshop | Search hammer and verify the product |
+| TS002 | Toolshop | Search hammer, add one item, verify item, quantity and cart total |
+| AE001 | Automation Exercise | Search Blue Top and verify results |
+| AE002 | Automation Exercise | Search Blue Top, add one item and verify cart total |
+
+The public-site suite uses session-local carts and does not place purchases. Prices are expected values recorded in metadata and may change when the practice websites update. Run `npm run test:external` for live verification or append `-- --headed` to watch it. The standard local regression suite and CI remain independent of public site availability. API clients can pass `website: "toolshop"` or `website: "automation-exercise"` to `/api/runs`; the default remains `local`. The internal API token is not attached to external browser contexts.

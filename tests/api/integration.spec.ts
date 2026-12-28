@@ -36,6 +36,14 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await page.getByLabel("API token (if configured)").fill("test-token");
     await page.getByLabel("API token (if configured)").blur();
     await expect(page.locator("#scenario option")).toHaveCount(3);
+    await page.getByLabel("Website").selectOption("toolshop");
+    await expect(page.locator("#scenario option")).toHaveCount(2);
+    await expect(page.getByLabel("Scenario")).toHaveValue("TS001");
+    await page.getByLabel("Website").selectOption("automation-exercise");
+    await expect(page.getByLabel("Scenario")).toHaveValue("AE001");
+    await page.getByLabel("Website").selectOption("local");
+    await expect(page.locator("#scenario option")).toHaveCount(3);
+    expect((await request.post("/api/runs", {data:{mode:"quick",website:"local",scenarioId:"TS001"}})).status()).toBe(400);
     await expect(page.getByLabel("Browser mode")).toHaveValue("headless");
     await expect(page.getByLabel("Browser mode").locator("option")).toHaveCount(2);
     expect((await request.post("/api/runs", { data: { mode: "quick", browserMode: "invalid" } })).status()).toBe(400);

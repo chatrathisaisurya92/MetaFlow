@@ -1,0 +1,63 @@
+{
+  "id": "TS002",
+  "name": "Toolshop search for a hammer, add to cart and verify total",
+  "screenId": "TOOLSHOP",
+  "steps": [
+    {
+      "field": "search",
+      "action": "fill",
+      "dataKey": "search",
+      "timeout": 15000
+    },
+    {
+      "field": "searchButton",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "hammer",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "hammer",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "productName",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "addToCart",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "cart",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "cartItem",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    },
+    {
+      "field": "cartQuantity",
+      "action": "verifyValue",
+      "dataKey": "quantity",
+      "timeout": 15000
+    },
+    {
+      "field": "cartTotal",
+      "action": "verifyText",
+      "dataKey": "total",
+      "timeout": 15000
+    }
+  ]
+}

@@ -44,3 +44,19 @@ test("Assistant panel and validation are available", async ({ page, request }) =
     await expect(page.getByRole("heading", { name: "AI automation assistant" })).toBeVisible();
     expect((await request.post("/api/assistant", { data: { prompt: "" } })).status()).toBe(400);
 });
+
+test("AI catalog requests stay scoped to the named public website", async () => {
+    class CatalogModel extends OllamaModel {
+        override async chat(_system: string, input: string): Promise<string> {
+            const { website, scenarios } = JSON.parse(input);
+            expect(website).toBe("toolshop");
+            expect(scenarios.map((row: { scenarioId: string }) => row.scenarioId)).toEqual(["TS001", "TS002"]);
+            return JSON.stringify({ action: "list", scenarioId: "", message: "" });
+        }
+    }
+    const assistant = new AutomationAssistant("http://127.0.0.1:4181", "test-token", new CatalogModel("test-model"));
+    const reply = await assistant.respond({ prompt: "List Toolshop scenarios", website: "local", browserMode: "headless" });
+    expect(reply.website).toBe("toolshop");
+    expect(reply.message).toContain("TS002");
+    expect(reply.message).not.toContain("AE001");
+});

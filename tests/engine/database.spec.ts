@@ -40,7 +40,9 @@ test("Day 25 database metadata drives an actual Playwright customer registration
     try {
         const store = new MetadataStore(database);
         await seedMetadata(store);
-        expect(store.list().map(row => row.scenarioId)).toEqual(["TC001", "TC018", "TC020"]);
+        expect(store.list("local").map(row => row.scenarioId)).toEqual(["TC001", "TC018", "TC020"]);
+        expect(store.list("toolshop").map(row => row.scenarioId)).toEqual(["TS001", "TS002"]);
+        expect(store.list("automation-exercise").map(row => row.scenarioId)).toEqual(["AE001", "AE002"]);
         const stage = store.get("TC001");
         const report = await new ExecutionEngine(new LocatorResolver(), new ActionExecutor()).run(page, stage.screen, stage.scenario, stage.data);
         expect(report.status).toBe("passed");

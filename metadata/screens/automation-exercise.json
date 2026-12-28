@@ -1,0 +1,50 @@
+{
+  "screenId": "AUTOMATION_EXERCISE",
+  "url": "https://www.automationexercise.com/products",
+  "fields": {
+    "search": {
+      "type": "textbox",
+      "locator": "#search_product"
+    },
+    "searchButton": {
+      "type": "button",
+      "locator": "#submit_search"
+    },
+    "resultsHeading": {
+      "type": "text",
+      "locator": ".title.text-center"
+    },
+    "blueTop": {
+      "type": "text",
+      "locator": ".productinfo p"
+    },
+    "viewProduct": {
+      "type": "button",
+      "locator": "a[href=\"/product_details/1\"]"
+    },
+    "productName": {
+      "type": "text",
+      "locator": ".product-information h2"
+    },
+    "addToCart": {
+      "type": "button",
+      "locator": ".product-information button.cart"
+    },
+    "viewCart": {
+      "type": "button",
+      "locator": "#cartModal a[href=\"/view_cart\"]"
+    },
+    "cartItem": {
+      "type": "text",
+      "locator": "#cart_info_table .cart_description h4"
+    },
+    "cartQuantity": {
+      "type": "text",
+      "locator": "#cart_info_table .cart_quantity button"
+    },
+    "cartTotal": {
+      "type": "text",
+      "locator": "#cart_info_table .cart_total_price"
+    }
+  }
+}

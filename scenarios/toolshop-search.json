@@ -1,0 +1,24 @@
+{
+  "id": "TS001",
+  "name": "Toolshop search for a hammer and verify the product",
+  "screenId": "TOOLSHOP",
+  "steps": [
+    {
+      "field": "search",
+      "action": "fill",
+      "dataKey": "search",
+      "timeout": 15000
+    },
+    {
+      "field": "searchButton",
+      "action": "click",
+      "timeout": 15000
+    },
+    {
+      "field": "hammer",
+      "action": "verifyText",
+      "dataKey": "name",
+      "timeout": 15000
+    }
+  ]
+}

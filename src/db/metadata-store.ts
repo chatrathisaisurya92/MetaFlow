@@ -1,11 +1,13 @@
 import type { DatabaseSync } from "node:sqlite";
 import { MetadataValidator } from "../engine/metadata-validator.js";
 import type { WorkflowStage } from "../engine/workflow-runner.js";
+import { websiteForUrl, type Website } from "../engine/websites.js";
 
 interface CatalogRow {
     scenarioId: string;
     screenId: string;
     name: string;
+    website: Website;
 }
 
 export class MetadataStore {
@@ -52,11 +54,12 @@ export class MetadataStore {
         return stage;
     }
 
-    list(): CatalogRow[] {
+    list(website?: Website): CatalogRow[] {
         const rows = this.database.prepare(`
-            SELECT scenario_id AS scenarioId, screen_id AS screenId, name
-            FROM scenarios ORDER BY scenario_id
+            SELECT s.scenario_id AS scenarioId, s.screen_id AS screenId, s.name, sc.metadata_json AS screen
+            FROM scenarios s JOIN screens sc ON sc.screen_id = s.screen_id ORDER BY s.scenario_id
         `).all();
-        return rows.map(row => ({ scenarioId: String(row.scenarioId), screenId: String(row.screenId), name: String(row.name) }));
+        return rows.map(row => ({ scenarioId: String(row.scenarioId), screenId: String(row.screenId), name: String(row.name), website: websiteForUrl(this.validator.screen(JSON.parse(String(row.screen))).url) }))
+            .filter(row => website === undefined || row.website === website);
     }
 }

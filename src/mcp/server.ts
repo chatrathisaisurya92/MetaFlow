@@ -24,14 +24,15 @@ async function result(work: () => Promise<unknown>) {
     }
 }
 
-server.registerTool("list_scenarios", { description: "List the available automation scenarios" }, () => result(() => request("/scenarios")));
+const websiteSchema = z.enum(["local", "toolshop", "automation-exercise"]);
+server.registerTool("list_scenarios", { description: "List available automation scenarios, optionally for a website", inputSchema: { website: websiteSchema.optional() } }, args => result(() => request("/scenarios" + (args.website ? "?website=" + args.website : ""))));
 server.registerTool("start_run", {
     description: "Queue a quick scenario or full regression in the local MetaFlow workspace",
-    inputSchema: { mode: z.enum(["quick", "full"]), scenarioId: z.string().optional(), browserMode: z.enum(["headless", "headed"]).optional() }
+    inputSchema: { mode: z.enum(["quick", "full"]), scenarioId: z.string().optional(), browserMode: z.enum(["headless", "headed"]).optional(), website: websiteSchema.optional() }
 }, args => result(() => request("/runs", "POST", args)));
 server.registerTool("list_runs", { description: "List previous run IDs, statuses and scenarios" }, () => result(async () => {
     const runs = await request("/runs");
-    return runs.map((run: { id: string; status: string; scenarios: string[] }) => ({ id: run.id, status: run.status, scenarios: run.scenarios }));
+    return runs.map((run: { id: string; status: string; scenarios: string[]; website?: string }) => ({ id: run.id, status: run.status, scenarios: run.scenarios, website: run.website ?? "local" }));
 }));
 server.registerTool("get_run", {
     description: "Read execution status, steps, errors and artifact references",

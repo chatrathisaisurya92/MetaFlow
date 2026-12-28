@@ -1,0 +1,46 @@
+{
+  "screenId": "TOOLSHOP",
+  "url": "https://practicesoftwaretesting.com/",
+  "fields": {
+    "search": {
+      "type": "textbox",
+      "locator": "[data-test=\"search-query\"]"
+    },
+    "searchButton": {
+      "type": "button",
+      "locator": "[data-test=\"search-submit\"]"
+    },
+    "hammer": {
+      "type": "text",
+      "locator": {
+        "type": "text",
+        "value": "Claw Hammer with Shock Reduction Grip",
+        "exact": true
+      }
+    },
+    "productName": {
+      "type": "text",
+      "locator": "h1[data-test=\"product-name\"]"
+    },
+    "addToCart": {
+      "type": "button",
+      "locator": "[data-test=\"add-to-cart\"]"
+    },
+    "cart": {
+      "type": "button",
+      "locator": "[data-test=\"nav-cart\"]"
+    },
+    "cartItem": {
+      "type": "text",
+      "locator": "[data-test=\"product-title\"]"
+    },
+    "cartQuantity": {
+      "type": "textbox",
+      "locator": "[data-test=\"product-quantity\"]"
+    },
+    "cartTotal": {
+      "type": "text",
+      "locator": "[data-test=\"cart-total\"]"
+    }
+  }
+}
