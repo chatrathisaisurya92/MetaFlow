@@ -1,4 +1,4 @@
-# MetaFlow — Day 34 milestone
+# MetaFlow — Version 1.0.0 (Day 42 project milestone)
 
 A TypeScript and Playwright learning project for metadata-driven automation. Includes local demo applications, programming exercises, action handlers, authentication, parallel execution, and the core metadata engine.
 
@@ -120,3 +120,12 @@ Import `docs/MetaFlow.postman_collection.json` into Postman for manual API pract
 Set `METAFLOW_PORT`, `METAFLOW_DB_PATH`, and optionally `METAFLOW_API_TOKEN` in the process environment. For example, in PowerShell use `$env:METAFLOW_API_TOKEN = 'your-local-token'` before starting. Enter that token in the dashboard. The server starts on localhost and is intended for a personal demonstration environment. Keep secrets and generated database/artifact files outside Git. Open a downloaded trace using `npx playwright show-trace path/to/trace.zip`. GitHub Actions runs the regression suite on pushes and pull requests.
 
 The demo application uses synthetic data and runs locally. Authentication credentials in the demo are fictional. Generated reports, screenshots, downloads and storage state are gitignored.
+
+## Days 35–42: MCP, architecture and interview practice
+
+Start the API with `npm run start` and then configure a compatible MCP client to launch `npm run --silent mcp` via stdio in the project directory. Direct Node clients can run `node node_modules/tsx/dist/cli.mjs src/mcp/server.ts`. The server uses `METAFLOW_BASE_URL` (defaults to `http://127.0.0.1:4180`) and optional `METAFLOW_API_TOKEN`.
+
+Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog resource is `metaflow://scenarios`; the `analyze-run` prompt provides a structured investigation template. The API test suite verifies an actual stdio MCP client connection and automated run. The local MCP server requires no paid LLM or API key; using it with a compatible AI client is a separate client choice.
+
+- [Practical user guide (PDF)](docs/MetaFlow-User-Guide.pdf) — step-by-step setup, dashboard, regression tests, metadata, API, SQL, MCP and troubleshooting.
+- [Interview preparation and demonstration](docs/Interview-Preparation.md) — architecture, coding practice, testing theory, SQL/API and final mock interview checklist.
