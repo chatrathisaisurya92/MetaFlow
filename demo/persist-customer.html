@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Persist customer</title>
+<h1>Register customer</h1><form id="customer-form">
+<label>Name <input name="name" required></label><label>Email <input name="email" type="email" required></label>
+<label>Country <input name="country" required></label><button>Save customer</button></form><p role="status"></p>
+<script>
+document.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.target));
+    const response = await fetch('/api/customers', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const result = await response.json();
+    document.querySelector('[role=status]').textContent = response.ok ? 'Customer saved: ' + result.id : result.error;
+});
+</script></html>

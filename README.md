@@ -1,4 +1,4 @@
-# MetaFlow — Day 25 milestone
+# MetaFlow — Day 34 milestone
 
 A TypeScript and Playwright learning project for metadata-driven automation. Includes local demo applications, programming exercises, action handlers, authentication, parallel execution, and the core metadata engine.
 
@@ -99,6 +99,24 @@ The database requires Node.js 22.13 or later (Node 24 recommended). `npm run db:
 
 `sql/schema.sql` defines normalized customers, orders and metadata tables. `sql/learning-queries.sql` demonstrates SQL queries, grouping, CTEs, window functions, transactions and indexes. `sql/sqlserver/metadata-procedures.sql` is an optional SQL Server learning example of a stored procedure and `FOR JSON PATH`; the runnable local database uses SQLite and does not require a SQL Server installation.
 
-The current database tests validate the business repository and exercise metadata-driven UI execution from database records. API-backed persistence and integrated UI/API/database checks are the next milestone.
+## Days 26–34: API, dashboard and regression management
+
+Run `npm run start`, then open `http://127.0.0.1:4180`. The server seeds the metadata catalog, serves the local dashboard and binds to loopback. Select a scenario for a quick run or start the complete catalog as a regression. The order scenario automatically includes the customer prerequisite. Status and step reports are persisted in SQLite. Select View to inspect steps and download traces or failure screenshots. Rerun executes failed scenarios, or the original selection when nothing failed, and links the previous run for comparison.
+
+Run `npm run test:api` for REST authentication, API CRUD, browser-to-API-to-database verification and dashboard execution history. The suite uses a separate SQLite database and a test token. `npm run test:all` also runs all existing UI suites. The `demo/persist-customer.html` form exercises a real API-backed customer submission.
+
+Import `docs/MetaFlow.postman_collection.json` into Postman for manual API practice. Set its `baseUrl` and optional `token` variables, then run Health, List scenarios, Quick run and Run details.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Health check |
+| GET | `/api/scenarios` | Scenario catalog |
+| POST | `/api/runs` | Queue `{ "mode": "quick", "scenarioId": "TC001" }` or `{ "mode": "full" }` |
+| GET | `/api/runs` | Execution history |
+| GET | `/api/runs/:id` | Run report and artifact references |
+| POST | `/api/runs/:id/rerun` | Rerun previous failures or selection |
+| GET/POST | `/api/customers`, `/api/orders` | POST creates records; GET with an ID retrieves them |
+
+Set `METAFLOW_PORT`, `METAFLOW_DB_PATH`, and optionally `METAFLOW_API_TOKEN` in the process environment. For example, in PowerShell use `$env:METAFLOW_API_TOKEN = 'your-local-token'` before starting. Enter that token in the dashboard. The server starts on localhost and is intended for a personal demonstration environment. Keep secrets and generated database/artifact files outside Git. Open a downloaded trace using `npx playwright show-trace path/to/trace.zip`. GitHub Actions runs the regression suite on pushes and pull requests.
 
 The demo application uses synthetic data and runs locally. Authentication credentials in the demo are fictional. Generated reports, screenshots, downloads and storage state are gitignored.
