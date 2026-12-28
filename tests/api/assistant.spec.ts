@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+import { AutomationAssistant, OllamaModel } from "../../src/ai/assistant.js";
+import { openDatabase } from "../../src/db/database.js";
+
+class TestModel extends OllamaModel {
+    override async chat(_system: string, input: string, format?: object): Promise<string> {
+        if (format) return JSON.stringify({ action: "quick", scenarioId: "TC001", message: "" });
+        const evidence = JSON.parse(input).runEvidence;
+        expect(input).toContain("statusMessage");
+        if (evidence.status === "failed") {
+            expect(evidence.reports[0].steps.some((step: { status: string }) => step.status === "failed")).toBeTruthy();
+            return "The status message verification failed. Inspect the expected and actual text.";
+        }
+        expect(evidence.status).toBe("passed");
+        return "All steps passed. No failure observed.";
+    }
+}
+
+test("AI planner invokes real MCP tools and analysis receives real evidence", async ({ request }) => {
+    const assistant = new AutomationAssistant("http://127.0.0.1:4181", "test-token", new TestModel("test-model"));
+    const queued = await assistant.respond({ prompt: "Run customer registration", browserMode: "headless" });
+    expect(queued.tool).toBe("start_run");
+    expect(queued.runId).toBeTruthy();
+    await expect.poll(async () => (await (await request.get("/api/runs/" + queued.runId)).json()).status, { timeout: 60000 }).toBe("passed");
+    const analysis = await assistant.respond({ prompt: "Analyze this run", browserMode: "headless", analyzeOnly: true, runId: queued.runId });
+    expect(analysis.tool).toBe("get_run");
+    expect(analysis.message).toContain("No failure observed");
+    const db = openDatabase(process.env.METAFLOW_TEST_DB!);
+    const original = String(db.prepare("SELECT data_json FROM scenario_data WHERE scenario_id = ?").get("TC001")?.data_json);
+    try {
+        db.prepare("UPDATE scenario_data SET data_json = ? WHERE scenario_id = ?").run(JSON.stringify({ ...JSON.parse(original), expectedMessage: "Deliberately incorrect result" }), "TC001");
+        const failed = await assistant.respond({ prompt: "Run customer registration", browserMode: "headless" });
+        await expect.poll(async () => (await (await request.get("/api/runs/" + failed.runId)).json()).status, { timeout: 60000 }).toBe("failed");
+        const failureAnalysis = await assistant.respond({ prompt: "Explain the failure", browserMode: "headless", analyzeOnly: true, runId: failed.runId });
+        expect(failureAnalysis.message).toContain("verification failed");
+    } finally {
+        db.prepare("UPDATE scenario_data SET data_json = ? WHERE scenario_id = ?").run(original, "TC001");
+        db.close();
+    }
+});
+
+test("Assistant panel and validation are available", async ({ page, request }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "AI automation assistant" })).toBeVisible();
+    expect((await request.post("/api/assistant", { data: { prompt: "" } })).status()).toBe(400);
+});

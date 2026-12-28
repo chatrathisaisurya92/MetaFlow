@@ -131,3 +131,9 @@ Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog res
 
 - [Practical user guide (PDF)](docs/MetaFlow-User-Guide.pdf) — step-by-step setup, dashboard, regression tests, metadata, API, SQL, MCP and troubleshooting.
 - [Interview preparation and demonstration](docs/Interview-Preparation.md) — architecture, coding practice, testing theory, SQL/API and final mock interview checklist.
+
+## AI assistant with local Ollama
+
+Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and enter a natural-language request in the **AI automation assistant** panel. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The browser mode follows the dashboard selector. After a run finishes, select View and choose **Analyze selected run** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
+
+Configuration: `METAFLOW_OLLAMA_URL` defaults to `http://127.0.0.1:11434`; `METAFLOW_OLLAMA_MODEL` defaults to `qwen2.5:3b`. No external API key is required. Model loading and generation can take time on CPU. The automated test suite uses an injected test model with real MCP calls; the dashboard uses the configured Ollama model.

@@ -11,3 +11,22 @@ async function artifact(run,file){const response=await fetch('/api/runs/'+run.id
 async function show(id){selected=id;const run=await api('/runs/'+id);const details=$('details');details.replaceChildren(element('h2','Run '+run.id.slice(0,8)),element('p',run.status+' • '+run.scenarios.join(', ')+' • '+(run.browserMode||'headless'),'status '+run.status));if(run.previousId){const prior=await api('/runs/'+run.previousId);details.append(element('p','Previous run: '+prior.status+' • '+prior.reports.filter(r=>r.status==='failed').length+' failed scenarios; current: '+run.reports.filter(r=>r.status==='failed').length))}if(run.error)details.append(element('p',run.error));if(run.trace){const trace=element('button','Download trace');trace.onclick=()=>artifact(run,run.trace).catch(notify);details.append(trace)}for(const report of run.reports){details.append(element('h3',report.scenarioId+' • '+report.status));for(const step of report.steps)details.append(element('div',step.index+'. '+step.action+' / '+step.field+' — '+step.status+' ('+step.durationMs+' ms) '+(step.message||''),'step'));if(report.screenshot){const screenshot=element('button','Failure screenshot');screenshot.onclick=()=>artifact(run,report.screenshot.split(/[\\/]/).pop()).catch(notify);details.append(screenshot)}}}
 async function submit(mode){try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value});selected=result.id;$('notice').textContent='Run queued';await refresh()}catch(error){notify(error)}}
 $('run-form').onsubmit=e=>{e.preventDefault();submit('quick')};$('full').onclick=()=>submit('full');$('refresh').onclick=load;token.onchange=()=>{sessionStorage.setItem('metaflow-token',token.value);load()};load();setInterval(refresh,2500);
+
+async function askAssistant(analyzeOnly) {
+    const prompt = $('ai-prompt').value.trim() || (analyzeOnly ? 'Analyze the selected run and explain failures' : '');
+    if (!prompt) { $('ai-status').textContent = 'Enter a request first.'; return; }
+    $('ai-send').disabled = $('ai-analyze').disabled = true;
+    $('ai-status').textContent = 'Thinking with the local LLM and MCP tools…';
+    $('ai-result').hidden = true;
+    try {
+        const result = await api('/assistant', 'POST', { prompt, browserMode: $('browser-mode').value, ...(analyzeOnly && selected ? { runId: selected } : {}), analyzeOnly });
+        $('ai-status').textContent = result.model + ' • MCP: ' + result.tool;
+        $('ai-result').textContent = result.message;
+        $('ai-result').hidden = false;
+        if (result.runId) { selected = result.runId; await refresh(); }
+    } catch (error) {
+        $('ai-status').textContent = error instanceof Error ? error.message : String(error);
+    } finally { $('ai-send').disabled = $('ai-analyze').disabled = false; }
+}
+$('ai-send').onclick = () => askAssistant(false);
+$('ai-analyze').onclick = () => askAssistant(true);

@@ -6,6 +6,8 @@ import { BusinessStore } from "../db/business-store.js";
 import { seedMetadata } from "../db/seed.js";
 import { RunStore } from "./run-store.js";
 import { RunService } from "./run-service.js";
+import { AutomationAssistant } from "../ai/assistant.js";
+import { z } from "zod";
 
 async function main() {
     const port = Number(process.env.METAFLOW_PORT ?? 4180);
@@ -18,6 +20,7 @@ async function main() {
     const runs = new RunStore(db);
     runs.recover();
     const service = new RunService(catalog, runs, "http://127.0.0.1:" + port, token, artifacts);
+    const assistant = new AutomationAssistant("http://127.0.0.1:" + port, token);
     const app = express();
     app.use(express.json({ limit: "64kb" }));
     app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
@@ -28,6 +31,11 @@ async function main() {
         next();
     });
     app.get("/api/scenarios", (_req, res) => res.json(catalog.list()));
+    app.post("/api/assistant", async (req, res) => {
+        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional() }).safeParse(req.body);
+        if (!input.success) { res.status(400).json({ error: "Enter a valid prompt and browser mode" }); return; }
+        res.json(await assistant.respond(input.data));
+    });
     app.get("/api/runs", (_req, res) => res.json(runs.list()));
     app.get("/api/runs/:id", (req, res) => {
         const run = runs.get(req.params.id);
