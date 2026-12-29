@@ -1,5 +1,7 @@
 # MetaFlow interview preparation — Days 35–42
 
+For the latest detailed architecture, AI skills, SQL Server and BI reporting explanation, read [MetaFlow Project Explanation & Interview Preparation (PDF)](MetaFlow-Project-Explanation-Interview.pdf).
+
 ## Framework design
 - Explain why screen, scenario and test data are separate. Describe how JSON/XML schemas catch invalid references before opening the page.
 - Explain strategy selection for seven locator types and registry dispatch for twelve actions. How would you add a new action? Update its contract/schema, register a handler, and exercise it with a focused test.
@@ -20,7 +22,7 @@
 - Write a JOIN of customers and orders, a grouped count, and a CTE with DENSE_RANK. Use sql/learning-queries.sql to practice.
 - Explain primary keys, foreign keys, unique constraints, normalization, transaction rollback, and parameterized statements.
 - Explain HTTP methods and statuses 200, 201, 202, 400, 401, 404 and 409. Demonstrate API create/read and cross-check with SQLite.
-- A SQL Server procedure example lives in sql/sqlserver/metadata-procedures.sql. The runnable project uses SQLite; discuss the adaptation honestly.
+- A SQL Server procedure example lives in sql/sqlserver/metadata-procedures.sql. The current project uses SQLite for metadata and run history, SQL Server Express for Windows account/session persistence, and isolated SQL Server test databases for authentication verification.
 
 ## AI, MCP and tool calling
 An LLM can reason about user requests and choose tools; MCP provides a protocol for clients to discover tools, read resources, and retrieve prompts. No model provider credentials are required by the local MCP server. The server exposes an explicit interface to the local automation API. Tool results are evidence; distinguish hypotheses from facts.

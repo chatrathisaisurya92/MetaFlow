@@ -129,7 +129,8 @@ Start the API with `npm run start` and then configure a compatible MCP client to
 
 Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog resource is `metaflow://scenarios`; the `analyze-run` prompt provides a structured investigation template. The API test suite verifies an actual stdio MCP client connection and automated run. The local MCP server requires no paid LLM or API key; using it with a compatible AI client is a separate client choice.
 
-- [Practical user guide (PDF)](docs/MetaFlow-User-Guide.pdf) — step-by-step setup, dashboard, regression tests, metadata, API, SQL, MCP and troubleshooting.
+- [Practical user guide (PDF)](docs/MetaFlow-User-Guide.pdf) — current dashboard, AI skills, execution, BI reports, API/SQL and troubleshooting.
+- [Technical project explanation and interview preparation (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) — architecture, metadata engine, Ollama/MCP, SQL verification, reporting and interview questions.
 - [Interview preparation and demonstration](docs/Interview-Preparation.md) — architecture, coding practice, testing theory, SQL/API and final mock interview checklist.
 
 ## AI assistant with local Ollama
