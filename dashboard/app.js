@@ -1,118 +1,405 @@
 const $ = id => document.getElementById(id);
+const pages = { dashboard: 'Dashboard', quick: 'Quick Test', cases: 'Test Cases', results: 'Test Results', reports: 'Reports', admin: 'Administration' };
+const statusColors = { passed: '#16855f', failed: '#c7444c', running: '#315cdb', queued: '#d39b3a' };
 let account;
 let selected;
-function siteName(id){return ({local:'MetaFlow local demo',toolshop:'Toolshop','automation-exercise':'Automation Exercise',sqlserver:'MetaFlow SQL Server DB Testing'})[id||'local']||id}
-function element(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node}
-async function api(path,method='GET',body){const response=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok){if(response.status===401 && !path.startsWith('/auth/')) showLogin();const error=await response.json();throw new Error(error.error||response.statusText)}return response.json()}
-function notify(error){$('notice').textContent=error instanceof Error?error.message:String(error)}
-async function refresh(){try{const rows=await api('/runs');$('total').textContent=rows.length;$('passed').textContent=rows.filter(r=>r.status==='passed').length;$('failed').textContent=rows.filter(r=>r.status==='failed').length;const table=$('history');table.replaceChildren();for(const run of rows){const row=element('tr','');row.append(element('td',run.id.slice(0,8)+' • '+siteName(run.website)+' • '+run.scenarios.join(', ')),element('td',run.status,'status '+run.status),element('td',new Date(run.createdAt).toLocaleString()));const actions=element('td','');const view=element('button','View');view.onclick=()=>show(run.id).catch(notify);actions.append(view);if(['passed','failed'].includes(run.status)){const retry=element('button','Rerun','secondary');retry.onclick=async()=>{try{const next=await api('/runs/'+run.id+'/rerun','POST');selected=next.id;await refresh()}catch(error){notify(error)}};actions.append(retry)}row.append(actions);table.append(row)}if(selected)await show(selected)}catch(error){notify(error)}}
-async function loadScenarios(){const website=$('website').value||'local';const scenario=$('scenario');const sql=website==='sqlserver';$('sql-info').hidden=!sql;$('browser-mode').disabled=sql;if(sql)$('browser-mode').value='headless';const previous=scenario.value;const rows=await api('/scenarios?website='+encodeURIComponent(website));scenario.replaceChildren();for(const row of rows){const option=element('option',row.scenarioId+' — '+row.name);option.value=row.scenarioId;scenario.append(option)}if(rows.some(row=>row.scenarioId===previous))scenario.value=previous}
-async function load(){try{const sites=await api('/websites');const website=$('website');const previous=website.value||'local';website.replaceChildren();for(const site of sites){const option=element('option',site.name);option.value=site.id;website.append(option)}website.value=previous;await loadScenarios();await refresh()}catch(error){notify(error)}}
-async function artifact(run,file){const response=await fetch('/api/runs/'+run.id+'/artifacts/'+encodeURIComponent(file));if(!response.ok)throw Error('Artifact unavailable');const blob=await response.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-async function show(id){selected=id;const run=await api('/runs/'+id);const details=$('details');details.replaceChildren(element('h2','Run '+run.id.slice(0,8)),element('p',run.status+' • '+siteName(run.website)+' • '+run.scenarios.join(', ')+' • '+(run.website==='sqlserver'?'API + SQL verification':run.browserMode||'headless'),'status '+run.status));if(run.previousId){const prior=await api('/runs/'+run.previousId);details.append(element('p','Previous run: '+prior.status+' • '+prior.reports.filter(r=>r.status==='failed').length+' failed scenarios; current: '+run.reports.filter(r=>r.status==='failed').length))}if(run.error)details.append(element('p',run.error));if(run.trace){const trace=element('button','Download trace');trace.onclick=()=>artifact(run,run.trace).catch(notify);details.append(trace)}for(const report of run.reports){details.append(element('h3',report.scenarioId+' • '+report.status));if(report.database)details.append(element('p','SQL Server database (SSMS): '+report.database));for(const step of report.steps)details.append(element('div',step.index+'. '+step.action+' / '+step.field+' — '+step.status+' ('+step.durationMs+' ms) '+(step.message||''),'step'));if(report.trace&&report.trace!==run.trace){const t=element('button','Download scenario trace');t.onclick=()=>artifact(run,report.trace).catch(notify);details.append(t)}if(report.screenshot){const screenshot=element('button','Failure screenshot');screenshot.onclick=()=>artifact(run,report.screenshot.split(/[\\/]/).pop()).catch(notify);details.append(screenshot)}}}
-async function submit(mode){try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value,website:$('website').value});selected=result.id;$('notice').textContent='Run queued';await refresh()}catch(error){notify(error)}}
-$('run-form').onsubmit=e=>{e.preventDefault();submit('quick')};$('full').onclick=()=>submit('full');$('refresh').onclick=load;setInterval(()=>{if(account)refresh()},2500);
-$('website').onchange=()=>loadScenarios().catch(notify);
-
-async function askAssistant(analyzeOnly) {
-    const prompt = $('ai-prompt').value.trim() || (analyzeOnly ? 'Analyze the selected run and explain failures' : '');
-    if (!prompt) { $('ai-status').textContent = 'Enter a request first.'; return; }
-    $('ai-send').disabled = $('ai-analyze').disabled = true;
-    $('ai-status').textContent = 'Thinking with the local LLM and MCP tools…';
-    $('ai-result').hidden = true;
-    try {
-        const result = await api('/assistant', 'POST', { prompt, browserMode: $('browser-mode').value, website: $('website').value, ...(analyzeOnly && selected ? { runId: selected } : {}), analyzeOnly });
-        $('ai-status').textContent = result.model + ' • MCP: ' + result.tool;
-        $('ai-result').textContent = result.message;
-        $('ai-result').hidden = false;
-        if (result.website && result.website !== $('website').value && !analyzeOnly) { $('website').value = result.website; await loadScenarios(); }
-        if (result.runId) { selected = result.runId; await refresh(); }
-    } catch (error) {
-        $('ai-status').textContent = error instanceof Error ? error.message : String(error);
-    } finally { $('ai-send').disabled = $('ai-analyze').disabled = false; }
-}
-$('ai-send').onclick = () => askAssistant(false);
-$('ai-analyze').onclick = () => askAssistant(true);
-
-
+let activePage = 'dashboard';
+let sites = [];
+let catalog = [];
+let runs = [];
+let refreshing = false;
 let signup = false;
-function showLogin() {
-    account = undefined;
-    selected = undefined;
-    $('workspace').hidden = true;
-    $('account-header').hidden = true;
-    $('admin-panel').hidden = true;
-    $('auth-panel').hidden = false;
-    $('history').replaceChildren();
-    $('users').replaceChildren();
-    $('details').replaceChildren(element('h2','Run details'),element('p','Select a run to view results.'));
-    $('ai-result').hidden = true;
-    $('ai-result').textContent = '';
-    $('ai-prompt').value = '';
-    $('ai-status').textContent = '';
+
+function siteName(id) {
+    return sites.find(site => site.id === (id || 'local'))?.name || ({local:'MetaFlow local demo',toolshop:'Toolshop','automation-exercise':'Automation Exercise',sqlserver:'MetaFlow SQL Server DB Testing'})[id || 'local'] || id;
 }
-async function showWorkspace(user) {
-    account = user;
-    $('account-label').textContent = user.name + ' · ' + user.role;
-    $('account-header').hidden = false;
-    $('auth-panel').hidden = true;
-    $('workspace').hidden = false;
-    $('admin-panel').hidden = user.role !== 'admin';
-    await load();
-    if (user.role === 'admin') await loadUsers();
+function element(tag, text = '', cls) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
 }
-function setSignup(enabled) {
-    signup = enabled;
-    $('auth-title').textContent = signup ? 'Create your MetaFlow account' : 'Sign in to MetaFlow';
-    $('name-label').hidden = !signup;
-    $('account-name').required = signup;
-    $('account-password').minLength = signup ? 8 : 1;
-    $('account-password').autocomplete = signup ? 'new-password' : 'current-password';
-    $('auth-submit').textContent = signup ? 'Sign up' : 'Sign in';
-    $('auth-toggle').textContent = signup ? 'Back to sign in' : 'Create account';
-    $('auth-status').textContent = '';
+function button(text, work, cls = 'secondary') {
+    const node = element('button', text, cls);
+    node.type = 'button';
+    node.onclick = work;
+    return node;
 }
-$('auth-toggle').onclick = () => setSignup(!signup);
-$('auth-form').onsubmit = async event => {
-    event.preventDefault();
-    $('auth-submit').disabled = true;
+function statusBadge(status) { return element('span', status || 'Not run', 'status ' + (status || '')); }
+function statusCell(status) { const cell = element('td'); cell.append(statusBadge(status)); return cell; }
+function actionCell(...buttons) { const cell = element('td'); cell.append(...buttons); return cell; }
+function emptyRow(table, columns, message) {
+    const row = element('tr');
+    const cell = element('td', message, 'empty-cell');
+    cell.colSpan = columns;
+    row.append(cell);
+    table.append(row);
+}
+function dateText(date) { return date ? new Date(date).toLocaleString() : '—'; }
+function dateKey(date) {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dayLabel(key) { return new Date(key + 'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function runDay(run) { return dateKey(run.finishedAt || run.createdAt); }
+function duration(run) {
+    if (!run.finishedAt) return '—';
+    const seconds = Math.max(0, Math.floor((Date.parse(run.finishedAt) - Date.parse(run.createdAt))/1000));
+    return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds/60)}m ${seconds%60}s`;
+}
+function summarize(rows) {
+    const counts = { total: rows.length, passed: 0, failed: 0, running: 0, queued: 0 };
+    for (const run of rows) if (Object.hasOwn(counts, run.status) && run.status !== 'total') counts[run.status]++;
+    const completed = counts.passed + counts.failed;
+    return { ...counts, completed, rate: completed ? counts.passed / completed * 100 : null };
+}
+function rateText(rate) { return rate === null ? '—' : `${rate.toFixed(1)}%`; }
+function filteredRuns(period, target) {
+    const start = new Date();
+    if (period !== 'all') start.setDate(start.getDate() - (Number(period) - 1));
+    const first = dateKey(start);
+    return runs.filter(run => (target === 'all' || (run.website || 'local') === target) && (period === 'all' || runDay(run) >= first));
+}
+function dailyGroups(rows, period, includeEmpty) {
+    const groups = new Map();
+    for (const run of rows) {
+        const day = runDay(run);
+        if (!groups.has(day)) groups.set(day, []);
+        groups.get(day).push(run);
+    }
+    if (!includeEmpty) return [...groups.entries()].sort(([a],[b])=>b.localeCompare(a)).map(([day,items])=>({day,...summarize(items)}));
+    const now = new Date(); now.setHours(0,0,0,0);
+    const start = new Date(now);
+    if (period === 'all') {
+        const earliest = [...groups.keys()].sort()[0];
+        if (earliest) start.setTime(new Date(earliest + 'T00:00:00').getTime());
+        else start.setDate(start.getDate()-13);
+    } else start.setDate(start.getDate()-(Number(period)-1));
+    const days = [];
+    for (let day = new Date(start); day <= now; day.setDate(day.getDate()+1)) {
+        const key = dateKey(day);
+        days.push({day:key,...summarize(groups.get(key) || [])});
+    }
+    return days;
+}
+
+async function api(path, method = 'GET', body) {
+    const response = await fetch('/api' + path, {method,headers:{'Content-Type':'application/json'},...(body !== undefined ? {body:JSON.stringify(body)} : {})});
+    if (!response.ok) {
+        if (response.status === 401 && !path.startsWith('/auth/')) showLogin();
+        const error = await response.json().catch(()=>({}));
+        throw new Error(error.error || response.statusText);
+    }
+    return response.json();
+}
+function notify(error) {
+    const message = error instanceof Error ? error.message : String(error);
+    $('global-status').textContent = message;
+    $('global-status').hidden = !message;
+}
+function setPage(page) {
+    if (!pages[page] || (page === 'admin' && account?.role !== 'admin')) return;
+    activePage = page;
+    for (const key of Object.keys(pages)) $('page-' + key).hidden = key !== page;
+    for (const link of $('navigation').querySelectorAll('[data-page]')) {
+        const current = link.dataset.page === page;
+        link.classList.toggle('active', current);
+        if (current) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    }
+    $('breadcrumb').textContent = pages[page];
+    notify('');
+    renderCurrent();
+    if (page === 'admin') loadUsers();
+    window.scrollTo({top:0,behavior:'auto'});
+}
+function renderCurrent() {
+    if (activePage === 'dashboard') renderDashboard();
+    if (activePage === 'quick') renderQuick();
+    if (activePage === 'cases') renderCases();
+    if (activePage === 'results') renderResults();
+    if (activePage === 'reports') renderReports();
+}
+function fillTargets() {
+    for (const id of ['website','dashboard-target','case-target','result-target','report-target']) {
+        const select = $(id);
+        const previous = select.value || (id === 'website' ? 'local' : 'all');
+        select.replaceChildren();
+        if (id !== 'website') select.append(new Option('All targets','all'));
+        for (const site of sites) select.append(new Option(site.name,site.id));
+        if ([...select.options].some(option=>option.value === previous)) select.value=previous;
+    }
+    loadScenarios();
+}
+function loadScenarios() {
+    const website = $('website').value || 'local';
+    const scenario = $('scenario');
+    const previous = scenario.value;
+    const sql = website === 'sqlserver';
+    $('sql-info').hidden = !sql;
+    $('browser-mode').disabled = sql;
+    if (sql) $('browser-mode').value = 'headless';
+    const rows = catalog.filter(row=>row.website === website);
+    scenario.replaceChildren(...rows.map(row=>new Option(row.scenarioId+' — '+row.name,row.scenarioId)));
+    if (rows.some(row=>row.scenarioId===previous)) scenario.value=previous;
+}
+async function loadWorkspace() {
+    const user = account;
     try {
-        const user = await api('/auth/' + (signup ? 'signup' : 'login'), 'POST', { name: $('account-name').value, email: $('account-email').value, password: $('account-password').value });
-        $('account-password').value = '';
-        $('auth-status').textContent = '';
-        await showWorkspace(user);
-    } catch (error) { $('auth-status').textContent = error.message; }
-    finally { $('auth-submit').disabled = false; }
-};
-$('logout').onclick = async () => {
-    try { await api('/auth/logout', 'POST'); showLogin(); setSignup(false); }
-    catch (error) { notify(error); }
-};
-async function loadUsers() {
+        const [targets,cases,history] = await Promise.all([api('/websites'),api('/scenarios'),api('/runs')]);
+        if (account !== user) return;
+        sites=targets;catalog=cases;runs=history;
+        fillTargets();
+        setLastUpdated();
+        renderCurrent();
+    } catch(error) { if(account)notify(error); }
+}
+function setLastUpdated() { $('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); }
+async function refresh() {
+    if (!account || refreshing) return;
+    refreshing = true;
+    const user = account;
     try {
-        const users = await api('/admin/users');
-        const table = $('users');
-        table.replaceChildren();
-        for (const user of users) {
-            const row = element('tr','');
-            row.append(element('td',user.name),element('td',user.email),element('td',user.role),element('td',new Date(user.createdAt).toLocaleString()));
-            const actions = element('td','');
-            if (user.id !== account.id) {
-                const role = user.role === 'admin' ? 'user' : 'admin';
-                const button = element('button',role === 'admin' ? 'Make admin' : 'Make user','secondary');
-                button.onclick = async () => {
-                    try { await api('/admin/users/' + user.id + '/role','PATCH',{role}); await loadUsers(); }
-                    catch(error) { $('admin-status').textContent = error.message; }
-                };
-                actions.append(button);
-            }
-            row.append(actions);
-            table.append(row);
+        const history = await api('/runs');
+        if (account !== user) return;
+        const changed=JSON.stringify(runs)!==JSON.stringify(history);
+        runs=history;
+        setLastUpdated();
+        if(changed)renderCurrent();
+    } catch(error) { if(account)notify(error); }
+    finally { refreshing=false; }
+}
+
+function drawTrend(days) {
+    const canvas = $('trend-chart');
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width=width*scale;canvas.height=height*scale;
+    const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+    const pad={left:42,right:14,top:15,bottom:34};
+    const chartWidth=width-pad.left-pad.right, chartHeight=height-pad.top-pad.bottom;
+    const x=index=>pad.left + (days.length===1?chartWidth/2:index*chartWidth/Math.max(1,days.length-1));
+    const y=value=>pad.top + chartHeight*(1-value/100);
+    ctx.font='11px Segoe UI, Arial';ctx.textBaseline='middle';
+    for(const value of [0,25,50,75,100]) {
+        ctx.beginPath();ctx.moveTo(pad.left,y(value));ctx.lineTo(width-pad.right,y(value));ctx.strokeStyle='#e5eaf3';ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle='#8490a5';ctx.textAlign='right';ctx.fillText(value+'%',pad.left-9,y(value));
+    }
+    const ticks=Math.max(1,Math.ceil((days.length-1)/Math.max(1,Math.floor(chartWidth/65))));
+    days.forEach((day,index)=>{
+        if(index%ticks===0 || index===days.length-1){
+            if(index!==0 && index!==days.length-1 && x(days.length-1)-x(index)<65)return;
+            ctx.fillStyle='#8490a5';ctx.textAlign=index===0?'left':index===days.length-1?'right':'center';ctx.fillText(dayLabel(day.day),x(index),height-13);
         }
-    } catch(error) { $('admin-status').textContent = error.message; }
+    });
+    let previous=null;
+    for(const [index,day] of days.entries()) {
+        if(day.rate===null){previous=null;continue;}
+        const point={x:x(index),y:y(day.rate)};
+        if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(point.x,point.y);ctx.strokeStyle='#315cdb';ctx.lineWidth=2.5;ctx.stroke();}
+        ctx.beginPath();ctx.arc(point.x,point.y,4,0,Math.PI*2);ctx.fillStyle='#315cdb';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+        previous=point;
+    }
+    const completed=days.filter(day=>day.completed>0);
+    $('trend-empty').hidden=completed.length>0;
+    canvas.setAttribute('aria-label',completed.length?`Daily pass rate: ${completed.map(day=>`${dayLabel(day.day)} ${rateText(day.rate)} (${day.completed} completed runs)`).join('; ')}`:'No completed runs in this period');
+    canvas.title=completed.map(day=>`${dayLabel(day.day)}: ${rateText(day.rate)} (${day.passed} passed, ${day.failed} failed)`).join('\n');
+    $('trend-caption').textContent=completed.length?`${completed.length} day${completed.length===1?'':'s'} with completed runs. Pass rate = passed ÷ completed runs.`:'Pass rate = passed ÷ completed runs.';
 }
-$('refresh').onclick = async () => {
-    try { await showWorkspace(await api('/auth/me')); }
-    catch (error) { showLogin(); }
-};
+function renderDashboard() {
+    const period=$('dashboard-period').value, target=$('dashboard-target').value;
+    const rows=filteredRuns(period,target);
+    const summary=summarize(rows);
+    $('total').textContent=summary.total;$('passed').textContent=summary.passed;$('failed').textContent=summary.failed;
+    $('pass-rate').textContent=rateText(summary.rate);
+    $('pass-rate-note').textContent=`${summary.completed} completed run${summary.completed===1?'':'s'}`;
+    $('total-note').textContent=`${summary.running+summary.queued} in progress`;
+    $('failed-note').textContent=summary.completed?`${(summary.failed/summary.completed*100).toFixed(1)}% of completed runs`:'Failed runs';
+    $('donut-total').textContent=summary.total;
+    const legend=$('status-legend');legend.replaceChildren();let offset=0;const stops=[];
+    for(const status of ['passed','failed','running','queued']) {
+        const value=summary[status];
+        const item=element('div','','status-item');const dot=element('span','','legend-dot');dot.style.background=statusColors[status];
+        item.append(dot,element('span',status[0].toUpperCase()+status.slice(1)),element('strong',String(value)));legend.append(item);
+        if(value){const next=offset+value/summary.total*100;stops.push(`${statusColors[status]} ${offset}% ${next}%`);offset=next;}
+    }
+    $('status-donut').style.background=stops.length?`conic-gradient(${stops.join(',')})`:'#e6ebf3';
+    $('status-donut').setAttribute('aria-label',`${summary.total} runs: ${summary.passed} passed, ${summary.failed} failed, ${summary.running} running, ${summary.queued} queued`);
+    const targets=$('target-chart');targets.replaceChildren();
+    for(const site of sites.filter(site=>target==='all'||site.id===target)) {
+        const data=summarize(rows.filter(run=>(run.website||'local')===site.id));
+        const row=element('div','','target-row'),label=element('div','','target-label'),track=element('div','','target-track');
+        label.append(element('span',site.name),element('strong',data.completed?`${rateText(data.rate)} · ${data.completed} runs`:'No completed runs'));
+        if(data.completed)for(const status of ['passed','failed']) { const bar=element('span');bar.style.width=(data[status]/data.completed*100)+'%';bar.style.background=statusColors[status];track.append(bar); }
+        track.setAttribute('aria-label',`${site.name}: ${data.passed} passed and ${data.failed} failed`);track.title=track.getAttribute('aria-label');
+        row.append(label,track);targets.append(row);
+    }
+    const recent=$('recent-runs');recent.replaceChildren();
+    for(const run of rows.slice(0,5)){
+        const row=element('tr'),cell=element('td');cell.append(element('div',run.id.slice(0,8),'table-main'),element('span',siteName(run.website),'table-sub'));
+        row.append(cell,statusCell(run.status),element('td',new Date(run.createdAt).toLocaleDateString()),actionCell(button('View',()=>openRun(run.id),'text-button')));recent.append(row);
+    }
+    if(!rows.length)emptyRow(recent,4,'No runs in the selected period.');
+    drawTrend(dailyGroups(rows,period,true));
+}
+
+function scenarioType(id){return id.startsWith('DB')?'API + SQL':id==='TS006'||id==='AE006'?'API':'UI';}
+function renderCases(){
+    const query=$('case-search').value.trim().toLowerCase(), target=$('case-target').value;
+    const rows=catalog.filter(item=>(target==='all'||item.website===target)&&`${item.scenarioId} ${item.name} ${siteName(item.website)}`.toLowerCase().includes(query));
+    const table=$('case-table');
+    table.replaceChildren();
+    $('case-count').textContent=rows.length;
+    const latestReports=new Map();
+    for(const run of runs) {
+        for(const report of run.reports || []) {
+            if(!latestReports.has(report.scenarioId)) latestReports.set(report.scenarioId, report);
+        }
+    }
+    for(const item of rows){
+        const row=element('tr');
+        const previous=latestReports.get(item.scenarioId);
+        row.append(element('td',item.scenarioId,'table-main'),element('td',item.name),element('td',siteName(item.website)),element('td',scenarioType(item.scenarioId)),statusCell(previous?.status),actionCell(button('Configure',()=>{setPage('quick');$('website').value=item.website;loadScenarios();$('scenario').value=item.scenarioId;})));
+        table.append(row);
+    }
+    if(!rows.length)emptyRow(table,6,'No scenarios match these filters.');
+}
+function openRun(id){selected=id;setPage('results');$('details').scrollIntoView({behavior:'smooth',block:'start'});}
+function renderQuick(){
+    const summary=$('quick-run-summary'),run=runs.find(row=>row.id===selected);
+    summary.hidden=!run;summary.replaceChildren();
+    if(run){const info=element('div');info.append(element('strong',`Run ${run.id.slice(0,8)} · `),statusBadge(run.status),element('span',` · ${run.scenarios.join(', ')}`));summary.append(info,button('View test result',()=>openRun(run.id)));}
+}
+function renderResults(){
+    const query=$('result-search').value.trim().toLowerCase(),target=$('result-target').value,status=$('result-status').value;
+    const rows=runs.filter(run=>(target==='all'||(run.website||'local')===target)&&(status==='all'||run.status===status)&&`${run.id} ${siteName(run.website)} ${run.scenarios.join(' ')}`.toLowerCase().includes(query));
+    const table=$('history');table.replaceChildren();$('result-count').textContent=rows.length;
+    for(const run of rows){
+        const row=element('tr'),cell=element('td');cell.append(element('div',run.id.slice(0,8),'table-main'),element('span',run.scenarios.join(', '),'table-sub'));
+        const actions=actionCell(button('View',()=>openRun(run.id),'text-button'));
+        if(['passed','failed'].includes(run.status))actions.append(button('Rerun',()=>rerun(run.id)));
+        row.append(cell,element('td',siteName(run.website)),statusCell(run.status),element('td',dateText(run.createdAt)),actions);table.append(row);
+    }
+    if(!rows.length)emptyRow(table,5,'No runs match these filters.');
+    renderDetails();
+}
+async function artifact(run,file){
+    const response=await fetch('/api/runs/'+run.id+'/artifacts/'+encodeURIComponent(file));
+    if(!response.ok)throw Error('Artifact unavailable');
+    download(await response.blob(),file);
+}
+function download(blob,name){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function downloadRun(run){download(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}),`metaflow-run-${run.id}.json`);}
+function renderDetails(){
+    const details=$('details'),run=runs.find(row=>row.id===selected);
+    details.replaceChildren();
+    if(!run){details.append(element('h2','Run details'),element('p','Select a run to view step results, evidence and rerun comparison.'));return;}
+    const top=element('div','','detail-top'),info=element('div');info.append(element('h2','Run '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL verification':run.browserMode||'headless'}`));top.append(info,statusBadge(run.status));details.append(top);
+    if(run.previousId){const previous=runs.find(row=>row.id===run.previousId);details.append(element('p',`Previous run ${run.previousId.slice(0,8)}${previous?' · '+previous.status:''} · Current: ${run.reports.filter(report=>report.status==='failed').length} failed scenarios`));}
+    if(run.error)details.append(element('p',run.error,'error'));
+    const actions=element('div','','detail-actions');actions.append(button('Download JSON',()=>downloadRun(run)));
+    if(run.trace)actions.append(button('Download trace',()=>artifact(run,run.trace).catch(notify)));
+    if(['passed','failed'].includes(run.status))actions.append(button('Rerun',()=>rerun(run.id)),button('Analyze with AI',()=>{setPage('quick');$('ai-prompt').value='Analyze this run and explain any failed checks';askAssistant(true);},'primary'));
+    details.append(actions);
+    if(!run.reports.length)details.append(element('p','Scenario evidence will appear when execution completes.'));
+    for(const report of run.reports){
+        const section=element('div','','scenario-report'),heading=element('h3');heading.append(element('span',report.scenarioId),statusBadge(report.status));section.append(heading);
+        if(report.database)section.append(element('p','SQL Server database (SSMS): '+report.database,'database-name'));
+        if(report.error)section.append(element('p',report.error,'error'));
+        for(const step of report.steps){
+            const row=element('div','','step'),description=element('div','','step-info'),result=element('div');
+            description.append(element('strong',`${step.action} · ${step.field}`));if(step.message)description.append(element('p',step.message));
+            result.append(statusBadge(step.status),element('p',step.durationMs+' ms','step-duration'));row.append(element('span',String(step.index),'step-num'),description,result);section.append(row);
+        }
+        const reportActions=element('div','','detail-actions');
+        if(report.trace&&report.trace!==run.trace)reportActions.append(button('Download scenario trace',()=>artifact(run,report.trace).catch(notify)));
+        if(report.screenshot)reportActions.append(button('Failure screenshot',()=>artifact(run,report.screenshot.split(/[\\/]/).pop()).catch(notify)));
+        if(reportActions.children.length)section.append(reportActions);details.append(section);
+    }
+}
+
+function reportRows(){return filteredRuns($('report-period').value,$('report-target').value);}
+function renderReports(){
+    const rows=reportRows(),summary=summarize(rows),period=$('report-period').selectedOptions[0]?.textContent||'All time';
+    $('report-date-label').textContent=`${period} · ${$('report-target').selectedOptions[0]?.textContent || 'All targets'}`;
+    const metrics=$('report-metrics');metrics.replaceChildren();
+    for(const [label,value] of [['Total runs',summary.total],['Pass rate',rateText(summary.rate)],['Passed',summary.passed],['Failed',summary.failed]]){
+        const card=element('article','','metric-card');card.append(element('div',label,'metric-title'),element('strong',String(value)));metrics.append(card);
+    }
+    const daily=$('daily-report');daily.replaceChildren();
+    for(const day of dailyGroups(rows,$('report-period').value,false)){
+        const row=element('tr');for(const value of [day.day,day.total,day.passed,day.failed,day.running+day.queued,rateText(day.rate)])row.append(element('td',String(value)));daily.append(row);
+    }
+    if(!rows.length)emptyRow(daily,6,'No execution data for this period.');
+    const table=$('reports-table');table.replaceChildren();
+    for(const run of rows){const row=element('tr'),cell=element('td');cell.append(element('div',run.id.slice(0,8),'table-main'),element('span',run.scenarios.join(', '),'table-sub'));row.append(cell,element('td',siteName(run.website)),statusCell(run.status),element('td',duration(run)),actionCell(button('View',()=>openRun(run.id),'text-button'),button('JSON',()=>downloadRun(run))));table.append(row);}
+    if(!rows.length)emptyRow(table,5,'No runs available to report.');
+}
+function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"';}
+function exportCsv(){
+    const records=[['Run ID','Target','Scenarios','Status','Created','Finished','Elapsed seconds','Passed scenarios','Failed scenarios','SQL Server databases']];
+    for(const run of reportRows())records.push([run.id,siteName(run.website),run.scenarios.join('; '),run.status,run.createdAt,run.finishedAt,run.finishedAt?Math.max(0,Math.round((Date.parse(run.finishedAt)-Date.parse(run.createdAt))/1000)):'',run.reports.filter(report=>report.status==='passed').length,run.reports.filter(report=>report.status==='failed').length,run.reports.map(report=>report.database).filter(Boolean).join('; ')]);
+    download(new Blob(['\uFEFF'+records.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),`metaflow-execution-report-${dateKey(new Date())}.csv`);
+}
+async function rerun(id){try{const next=await api('/runs/'+id+'/rerun','POST');selected=next.id;await refresh();setPage('results');}catch(error){notify(error);}}
+async function submit(mode){
+    try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value,website:$('website').value});selected=result.id;$('notice').textContent='Run queued. Track the status below or open Test Results.';await refresh();}catch(error){$('notice').textContent=error.message;}
+}
+async function askAssistant(analyzeOnly){
+    const prompt=$('ai-prompt').value.trim()||(analyzeOnly?'Analyze the selected run and explain failures':'');
+    if(!prompt){$('ai-status').textContent='Enter a request first.';return;}
+    const user=account;
+    $('ai-send').disabled=$('ai-analyze').disabled=true;$('ai-status').textContent='Thinking with the local LLM and MCP tools…';$('ai-result').hidden=true;
+    try{
+        const result=await api('/assistant','POST',{prompt,browserMode:$('browser-mode').value,website:$('website').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly});
+        if(account!==user)return;
+        $('ai-status').textContent=result.model+' · MCP: '+result.tool;$('ai-result').textContent=result.message;$('ai-result').hidden=false;
+        if(result.website&&result.website!==$('website').value&&!analyzeOnly){$('website').value=result.website;loadScenarios();}
+        if(result.runId){selected=result.runId;await refresh();}
+    }catch(error){if(account===user)$('ai-status').textContent=error.message;}
+    finally{$('ai-send').disabled=$('ai-analyze').disabled=false;}
+}
+
+function showLogin(){
+    account=undefined;selected=undefined;sites=[];catalog=[];runs=[];
+    $('workspace').hidden=true;$('auth-panel').hidden=false;$('admin-nav').hidden=true;$('users').replaceChildren();
+    $('ai-result').hidden=true;$('ai-result').textContent='';$('ai-prompt').value='';$('ai-status').textContent='';$('notice').textContent='';$('auth-password').value='';notify('');
+}
+function updateAccount(user){
+    account=user;$('account-label').textContent=user.name;$('account-role').textContent=user.role;$('account-avatar').textContent=user.name?.[0]?.toUpperCase()||'M';$('admin-nav').hidden=user.role!=='admin';
+    if(activePage==='admin'&&user.role!=='admin')setPage('dashboard');
+}
+async function showWorkspace(user){
+    updateAccount(user);$('auth-panel').hidden=true;$('workspace').hidden=false;setPage('dashboard');await loadWorkspace();
+}
+async function refreshDashboard(){
+    try{updateAccount(await api('/auth/me'));await refresh();}
+    catch(error){if(account)showLogin();}
+}
+function setSignup(enabled){signup=enabled;$('auth-title').textContent=signup?'Create your MetaFlow account':'Sign in to MetaFlow';$('name-label').hidden=!signup;$('account-name').required=signup;$('account-password').minLength=signup?8:1;$('account-password').autocomplete=signup?'new-password':'current-password';$('auth-submit').textContent=signup?'Sign up':'Sign in';$('auth-toggle').textContent=signup?'Back to sign in':'Create account';$('auth-status').textContent='';}
+async function loadUsers(){
+    if(account?.role!=='admin')return;
+    try{
+        const users=await api('/admin/users');if(account?.role!=='admin')return;
+        const table=$('users');table.replaceChildren();
+        for(const user of users){const row=element('tr');row.append(element('td',user.name),element('td',user.email),element('td',user.role),element('td',dateText(user.createdAt)));const actions=element('td');
+            if(user.id!==account.id){const role=user.role==='admin'?'user':'admin';actions.append(button(role==='admin'?'Make admin':'Make user',async()=>{try{await api('/admin/users/'+user.id+'/role','PATCH',{role});await loadUsers();}catch(error){$('admin-status').textContent=error.message;}}));}row.append(actions);table.append(row);}
+        if(!users.length)emptyRow(table,5,'No registered accounts.');
+    }catch(error){$('admin-status').textContent=error.message;}
+}
+$('navigation').addEventListener('click',event=>{const link=event.target.closest('[data-page]');if(link)setPage(link.dataset.page);});
+for(const link of document.querySelectorAll('[data-go]'))link.onclick=()=>setPage(link.dataset.go);
+for(const input of ['dashboard-period','dashboard-target'])$(input).onchange=renderDashboard;
+for(const input of ['case-search','case-target'])$(input).oninput=renderCases;
+for(const input of ['result-search','result-target','result-status'])$(input).oninput=renderResults;
+for(const input of ['report-period','report-target'])$(input).onchange=renderReports;
+for(const chip of document.querySelectorAll('[data-prompt]'))chip.onclick=()=>{$('ai-prompt').value=chip.dataset.prompt;$('ai-prompt').focus();};
+$('run-form').onsubmit=event=>{event.preventDefault();submit('quick');};$('full').onclick=()=>submit('full');$('website').onchange=loadScenarios;
+$('ai-send').onclick=()=>askAssistant(false);$('ai-analyze').onclick=()=>askAssistant(true);$('refresh').onclick=refreshDashboard;$('refresh-results').onclick=refresh;$('refresh-users').onclick=loadUsers;
+$('export-csv').onclick=exportCsv;$('print-report').onclick=()=>window.print();
+$('auth-toggle').onclick=()=>setSignup(!signup);
+$('auth-form').onsubmit=async event=>{event.preventDefault();$('auth-submit').disabled=true;try{const user=await api('/auth/'+(signup?'signup':'login'),'POST',{name:$('account-name').value,email:$('account-email').value,password:$('account-password').value});$('account-password').value='';$('auth-status').textContent='';await showWorkspace(user);}catch(error){$('auth-status').textContent=error.message;}finally{$('auth-submit').disabled=false;}};
+$('logout').onclick=async()=>{try{await api('/auth/logout','POST');showLogin();setSignup(false);}catch(error){notify(error);}};
+window.addEventListener('resize',()=>{if(account&&activePage==='dashboard')renderDashboard();});
+setInterval(()=>{if(account)refresh();},5000);
 api('/auth/me').then(showWorkspace).catch(showLogin);

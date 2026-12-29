@@ -33,12 +33,14 @@ test("UI submission persists in API and SQLite",async ({page,request})=>{
 });
 test("Dashboard quick run, full regression, trace and rerun history", async ({page,request})=>{
     await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Automation dashboard" })).toBeVisible();
+    await page.getByRole("button", { name: "Quick Test", exact: true }).click();
     await expect(page.locator("#scenario option")).toHaveCount(3);
     await page.getByLabel("Website").selectOption("toolshop");
     await expect(page.locator("#scenario option")).toHaveCount(6);
-    await expect(page.getByLabel("Scenario")).toHaveValue("TS001");
+    await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("TS001");
     await page.getByLabel("Website").selectOption("automation-exercise");
-    await expect(page.getByLabel("Scenario")).toHaveValue("AE001");
+    await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("AE001");
     await page.getByLabel("Website").selectOption("local");
     await expect(page.locator("#scenario option")).toHaveCount(3);
     expect((await request.post("/api/runs", {data:{mode:"quick",website:"local",scenarioId:"TS001"}})).status()).toBe(400);
@@ -58,4 +60,42 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     expect(rerun.previousId).toBe(full.id);
     expect(rerun.browserMode).toBe("headless");
     await expect.poll(async()=> (await (await request.get("/api/runs/"+rerun.id)).json()).status,{timeout:60000}).toBe("passed");
+});
+
+test("Dashboard analytics, module navigation and exports use the run history", async ({ page }) => {
+    const now = new Date();
+    const earlier = new Date(now); earlier.setDate(earlier.getDate() - 1);
+    const old = new Date(now); old.setDate(old.getDate() - 40);
+    const fixtures = [
+        { id: "dashboard-pass", website: "local", scenarios: ["TC001"], status: "passed", createdAt: now.toISOString(), finishedAt: now.toISOString(), reports: [] },
+        { id: "dashboard-fail", website: "toolshop", scenarios: ["TS001"], status: "failed", createdAt: earlier.toISOString(), finishedAt: earlier.toISOString(), reports: [] },
+        { id: "dashboard-running", website: "sqlserver", scenarios: ["DB001"], status: "running", createdAt: now.toISOString(), reports: [] },
+        { id: "dashboard-old", website: "local", scenarios: ["TC018"], status: "passed", createdAt: old.toISOString(), finishedAt: old.toISOString(), reports: [] }
+    ];
+    await page.route("**/api/runs", route => route.request().method() === "GET" ? route.fulfill({ json: fixtures }) : route.continue());
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Automation dashboard" })).toBeVisible();
+    await expect(page.locator("#total")).toHaveText("3");
+    await expect(page.locator("#pass-rate")).toHaveText("50.0%");
+    await expect(page.locator("#trend-chart")).toHaveAttribute("aria-label", /100\.0%.*0\.0%|0\.0%.*100\.0%/);
+    await page.locator("#page-dashboard").getByLabel("Target", { exact: true }).selectOption("local");
+    await expect(page.locator("#total")).toHaveText("1");
+    await expect(page.locator("#pass-rate")).toHaveText("100.0%");
+    await page.getByRole("button", { name: "Test Cases", exact: true }).click();
+    await page.getByLabel("Search scenarios").fill("DB002");
+    await expect(page.locator("#case-table")).toContainText("Login, invalid password");
+    await page.getByRole("button", { name: "Configure", exact: true }).click();
+    await expect(page.getByLabel("Website")).toHaveValue("sqlserver");
+    await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("DB002");
+    await expect(page.getByLabel("Browser mode")).toBeDisabled();
+    await page.getByRole("button", { name: "Test Results", exact: true }).click();
+    await page.getByLabel("Status", { exact: true }).selectOption("failed");
+    await expect(page.locator("#history tr")).toHaveCount(1);
+    await expect(page.locator("#history")).toContainText("TS001");
+    await page.getByRole("button", { name: "Reports", exact: true }).click();
+    await expect(page.locator("#report-metrics")).toContainText("66.7%");
+    await expect(page.locator("#daily-report tr")).toHaveCount(3);
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download CSV" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^metaflow-execution-report-.*\.csv$/);
 });

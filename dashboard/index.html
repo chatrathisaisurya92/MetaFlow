@@ -1,9 +1,96 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MetaFlow Automation</title><link rel="stylesheet" href="/dashboard/style.css"></head>
-<body><header><div class="brand">MF <span>MetaFlow</span></div><div id="account-header" hidden><span class="badge" id="account-label"></span><button id="logout" class="secondary">Sign out</button></div></header>
-<main id="auth-panel" class="auth-panel" hidden><section class="card"><h1 id="auth-title">Sign in to MetaFlow</h1><p>Access your automation workspace.</p><form id="auth-form"><label id="name-label" hidden>Full name<input id="account-name" autocomplete="name" maxlength="100"></label><label>Email<input id="account-email" type="email" required autocomplete="email" maxlength="254"></label><label>Password<input id="account-password" type="password" required autocomplete="current-password" maxlength="128"></label><button id="auth-submit" type="submit">Sign in</button></form><p id="auth-status" role="status"></p><button class="secondary" id="auth-toggle">Create account</button></section></main><main id="workspace" hidden><div class="heading"><div><h1>Automation dashboard</h1><p>Execute metadata-driven scenarios and inspect results.</p></div><button id="refresh">Refresh</button></div>
-<section class="card"><h2>Start a run</h2><form id="run-form"><label>Website<select id="website"></select></label><label>Scenario<select id="scenario"></select></label><label>Browser mode<select id="browser-mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select></label><div class="buttons"><button type="submit">Quick run</button><button id="full" type="button" class="secondary">Full regression</button></div></form><p>API-only scenarios execute HTTP requests directly.</p><p id="sql-info" hidden>SQL Server scenarios create isolated test databases, execute signup, login and admin APIs, and record SQL verification results. Open each database in SSMS using its name from Run details.</p><p id="notice" role="status"></p></section>
-<section class="card assistant-card"><h2>AI automation assistant</h2><p>Use natural language to run scenarios on the selected website or name Toolshop, Automation Exercise or SQL Server in your request. Analyze a completed run using local Ollama and MCP.</p><label for="ai-prompt">Tell MetaFlow what to do</label><textarea id="ai-prompt" rows="3" maxlength="2000" placeholder="Run SQL Server signup and verify database, or Run Toolshop cart test"></textarea><div class="buttons"><button id="ai-send">Ask assistant</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div><p id="ai-status" role="status"></p><pre id="ai-result" aria-live="polite" hidden></pre></section>
-<div class="metrics"><div class="card">Total runs<strong id="total">0</strong></div><div class="card">Passed<strong id="passed">0</strong></div><div class="card">Failed<strong id="failed">0</strong></div></div>
-<section class="card"><h2>Execution history</h2><div class="table-wrap"><table><thead><tr><th>Run / scenarios</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody id="history"></tbody></table></div></section>
-<section class="card" id="details"><h2>Run details</h2><p>Select a run to view step results, evidence and rerun comparison.</p></section>
-<section class="card" id="admin-panel" hidden><h2>Administrator · User management</h2><p>Review registered users and update their workspace roles.</p><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div><p id="admin-status" role="status"></p></section></main><script src="/dashboard/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MetaFlow Automation</title>
+  <link rel="stylesheet" href="/dashboard/style.css">
+</head>
+<body>
+  <main id="auth-panel" class="auth-panel" hidden>
+    <div class="auth-brand"><span class="brand-mark">M</span><span>MetaFlow</span></div>
+    <section class="card auth-card">
+      <h1 id="auth-title">Sign in to MetaFlow</h1>
+      <p>Access your automation workspace.</p>
+      <form id="auth-form">
+        <label id="name-label" hidden>Full name<input id="account-name" autocomplete="name" maxlength="100"></label>
+        <label>Email<input id="account-email" type="email" required autocomplete="email" maxlength="254"></label>
+        <label>Password<input id="account-password" type="password" required autocomplete="current-password" maxlength="128"></label>
+        <button id="auth-submit" type="submit">Sign in</button>
+      </form>
+      <p id="auth-status" class="error" role="status"></p>
+      <button class="secondary auth-toggle" id="auth-toggle">Create account</button>
+    </section>
+  </main>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">M</span><div>MetaFlow<small>Automation workspace</small></div></div>
+      <nav aria-label="Workspace modules" id="navigation">
+        <button class="nav-link active" data-page="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Dashboard</button>
+        <button class="nav-link" data-page="quick"><span class="nav-icon" aria-hidden="true">▷</span>Quick Test</button>
+        <button class="nav-link" data-page="cases"><span class="nav-icon" aria-hidden="true">☷</span>Test Cases</button>
+        <button class="nav-link" data-page="results"><span class="nav-icon" aria-hidden="true">✓</span>Test Results</button>
+        <button class="nav-link" data-page="reports"><span class="nav-icon" aria-hidden="true">▥</span>Reports</button>
+        <button class="nav-link" data-page="admin" id="admin-nav" hidden><span class="nav-icon" aria-hidden="true">♙</span>Administration</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="connection-dot"></span> Local workspace</div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>›</span> <strong id="breadcrumb">Dashboard</strong></div>
+        <div id="account-header"><div class="avatar" id="account-avatar" aria-hidden="true">M</div><div class="account-text"><strong id="account-label"></strong><small id="account-role"></small></div><button id="logout" class="quiet">Sign out</button></div>
+      </header>
+      <main class="main-content">
+        <p class="global-status" id="global-status" role="status" hidden></p>
+        <section id="page-dashboard" class="module">
+          <div class="page-heading"><div><h1>Automation dashboard</h1><p>Monitor test execution, quality trends, and recent activity.</p></div><button class="primary" data-go="quick">＋ New test</button></div>
+          <div class="toolbar dashboard-toolbar"><div class="toolbar-title"><span class="connection-dot"></span><span id="last-updated">Loading execution history…</span></div><div class="filters"><label>Period<select id="dashboard-period" aria-label="Period"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="all">All time</option></select></label><label>Target<select id="dashboard-target" aria-label="Target"><option value="all">All targets</option></select></label><button class="secondary" id="refresh">Refresh</button></div></div>
+          <div class="metrics">
+            <article class="metric-card"><div class="metric-title">Total runs<span class="metric-symbol blue" aria-hidden="true">▥</span></div><strong id="total">0</strong><small id="total-note">All execution statuses</small></article>
+            <article class="metric-card"><div class="metric-title">Pass rate<span class="metric-symbol green" aria-hidden="true">↗</span></div><strong id="pass-rate">—</strong><small id="pass-rate-note">Completed runs</small></article>
+            <article class="metric-card"><div class="metric-title">Passed<span class="metric-symbol green" aria-hidden="true">✓</span></div><strong id="passed">0</strong><small>Successful runs</small></article>
+            <article class="metric-card"><div class="metric-title">Failed<span class="metric-symbol red" aria-hidden="true">×</span></div><strong id="failed">0</strong><small id="failed-note">Failed runs</small></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card chart-card"><div class="card-heading"><div><h2>Daily pass rate</h2><p>Completed runs by day</p></div><div class="legend"><span class="legend-dot blue-fill"></span> Pass rate</div></div><div class="chart-area"><canvas id="trend-chart" role="img" aria-label="Daily pass rate chart"></canvas><div id="trend-empty" class="chart-empty" hidden>No completed runs in this period.</div></div><div id="trend-caption" class="chart-caption"></div></article>
+            <article class="card chart-card"><div class="card-heading"><div><h2>Execution status</h2><p>Run distribution</p></div></div><div class="donut-wrap"><div id="status-donut" class="donut" role="img" aria-label="Run status distribution"><div class="donut-center"><strong id="donut-total">0</strong><small>Total runs</small></div></div></div><div id="status-legend" class="status-legend"></div></article>
+            <article class="card target-card"><div class="card-heading"><div><h2>Quality by target</h2><p>Passed and failed runs across automation targets</p></div><div class="legend"><span class="legend-dot green-fill"></span> Passed <span class="legend-dot red-fill"></span> Failed</div></div><div id="target-chart" class="target-chart"></div></article>
+            <article class="card activity-card"><div class="card-heading"><div><h2>Recent activity</h2><p>Latest executions in the selected period</p></div><button class="text-button" data-go="results">View results →</button></div><div class="table-wrap"><table><thead><tr><th>Run / target</th><th>Status</th><th>Time</th><th></th></tr></thead><tbody id="recent-runs"></tbody></table></div></article>
+          </div>
+        </section>
+        <section id="page-quick" class="module" hidden>
+          <div class="page-heading"><div><h1>Quick Test</h1><p>Execute a scenario manually or ask the AI assistant to run it.</p></div></div>
+          <section class="card"><div class="card-heading"><div><h2>Start a run</h2><p>Choose a website or SQL Server target.</p></div></div>
+            <form id="run-form" class="run-form"><label>Website<select id="website" aria-label="Website"></select></label><label>Scenario<select id="scenario" aria-label="Scenario"></select></label><label>Browser mode<select id="browser-mode" aria-label="Browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select></label><div class="buttons"><button type="submit">Quick run</button><button id="full" type="button" class="secondary">Full regression</button></div></form>
+            <p class="hint">API-only scenarios execute HTTP requests directly.</p><p id="sql-info" class="info" hidden>SQL Server scenarios create isolated test databases and record API responses and SQL verification. Open the database name shown in Test Results in SSMS.</p><p id="notice" role="status"></p><div id="quick-run-summary" class="quick-summary" hidden></div>
+          </section>
+          <section class="card assistant-card"><div class="card-heading"><div><h2>AI automation assistant</h2><p>Use local Ollama and MCP to execute and analyze tests in natural language.</p></div><div class="assistant-label"><span class="connection-dot"></span> AI / MCP</div></div>
+            <label for="ai-prompt">Tell MetaFlow what to do</label><textarea id="ai-prompt" rows="4" maxlength="2000" placeholder="Run SQL Server signup and verify database, or Run Toolshop cart test"></textarea><div class="prompt-examples"><button class="prompt-chip" data-prompt="Run SQL Server signup login and admin access scenarios and verify the details in database">SQL Server authentication</button><button class="prompt-chip" data-prompt="Run Toolshop checkout">Toolshop checkout</button><button class="prompt-chip" data-prompt="Run Automation Exercise API testing">Automation Exercise API</button></div><div class="buttons"><button id="ai-send">Ask assistant</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div><p id="ai-status" role="status"></p><pre id="ai-result" aria-live="polite" hidden></pre>
+          </section>
+        </section>
+        <section id="page-cases" class="module" hidden>
+          <div class="page-heading"><div><h1>Test Cases</h1><p>Browse the automation catalog and run an individual scenario.</p></div><button data-go="quick" class="primary">＋ New test</button></div>
+          <article class="card"><div class="card-heading"><div><h2>Scenario catalog <span class="count-badge" id="case-count">0</span></h2><p>Registered UI, API and SQL Server scenarios.</p></div></div><div class="filter-row"><label>Search scenarios<input id="case-search" type="search" placeholder="Search ID or scenario name"></label><label>Target<select id="case-target" aria-label="Target"><option value="all">All targets</option></select></label></div><div class="table-wrap"><table><thead><tr><th>Case ID</th><th>Scenario</th><th>Target</th><th>Type</th><th>Latest result</th><th></th></tr></thead><tbody id="case-table"></tbody></table></div></article>
+        </section>
+        <section id="page-results" class="module" hidden>
+          <div class="page-heading"><div><h1>Test Results</h1><p>Inspect execution history, SQL evidence, failures and reruns.</p></div><button class="secondary" id="refresh-results">Refresh</button></div>
+          <section class="card"><div class="card-heading"><div><h2>Execution history <span id="result-count" class="count-badge">0</span></h2><p>Select a run to review detailed results.</p></div></div><div class="filter-row"><label>Search runs<input id="result-search" type="search" placeholder="Run ID, target or scenario"></label><label>Target<select id="result-target" aria-label="Target"><option value="all">All targets</option></select></label><label>Status<select id="result-status" aria-label="Status"><option value="all">All statuses</option><option value="passed">Passed</option><option value="failed">Failed</option><option value="running">Running</option><option value="queued">Queued</option></select></label></div><div class="table-wrap"><table><thead><tr><th>Run / scenarios</th><th>Target</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody id="history"></tbody></table></div></section>
+          <section class="card run-details" id="details"><h2>Run details</h2><p>Select a run to view step results, evidence and rerun comparison.</p></section>
+        </section>
+        <section id="page-reports" class="module" hidden>
+          <div class="page-heading"><div><h1>Reports</h1><p>Explore execution statistics and export result data.</p></div><div class="buttons"><button class="secondary" id="print-report">Print / PDF</button><button id="export-csv">Download CSV</button></div></div>
+          <div class="toolbar"><div class="toolbar-title" id="report-date-label">Execution report</div><div class="filters"><label>Period<select id="report-period" aria-label="Period"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="all" selected>All time</option></select></label><label>Target<select id="report-target" aria-label="Target"><option value="all">All targets</option></select></label></div></div>
+          <div class="report-grid" id="report-metrics"></div>
+          <section class="card"><div class="card-heading"><div><h2>Daily execution summary</h2><p>Pass rate uses passed and failed runs. Queued and running counts remain visible.</p></div></div><div class="table-wrap"><table><thead><tr><th>Day</th><th>Total</th><th>Passed</th><th>Failed</th><th>In progress</th><th>Pass rate</th></tr></thead><tbody id="daily-report"></tbody></table></div></section>
+          <section class="card"><div class="card-heading"><div><h2>Execution report</h2><p>Download individual run evidence or open its test results.</p></div></div><div class="table-wrap"><table><thead><tr><th>Run / scenarios</th><th>Target</th><th>Status</th><th>Duration</th><th>Actions</th></tr></thead><tbody id="reports-table"></tbody></table></div></section>
+        </section>
+        <section id="page-admin" class="module" hidden>
+          <div class="page-heading"><div><h1>Administration</h1><p>Manage accounts and workspace permissions.</p></div><button class="secondary" id="refresh-users">Refresh users</button></div>
+          <section class="card" id="admin-panel"><div class="card-heading"><div><h2>User management</h2><p>Review registered users and update their workspace roles.</p></div></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div><p id="admin-status" role="status"></p></section>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="/dashboard/app.js"></script>
+</body>
+</html>

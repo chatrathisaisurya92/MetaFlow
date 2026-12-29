@@ -50,7 +50,7 @@ test("Account API, SQLite persistence, role enforcement, session revocation and 
         await page.getByLabel("Password", { exact: true }).fill(password);
         await page.getByRole("button", { name: "Sign in", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Automation dashboard" })).toBeVisible();
-        await expect(page.locator("#admin-panel")).toBeHidden();
+        await expect(page.getByRole("button", { name: "Administration", exact: true })).toBeHidden();
         await page.reload();
         await expect(page.getByRole("heading", { name: "Automation dashboard" })).toBeVisible();
         await page.getByRole("button", { name: "Sign out" }).click();
@@ -58,6 +58,8 @@ test("Account API, SQLite persistence, role enforcement, session revocation and 
         await page.getByLabel("Email", { exact: true }).fill("admin@example.test");
         await page.getByLabel("Password", { exact: true }).fill(password);
         await page.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Automation dashboard" })).toBeVisible();
+        await page.getByRole("button", { name: "Administration", exact: true }).click();
         await expect(page.locator("#admin-panel")).toBeVisible();
         await expect(page.locator("#users")).toContainText("QA User");
     } finally { await Promise.all([admin.dispose(), user.dispose(), anonymous.dispose(), context.close()]); }

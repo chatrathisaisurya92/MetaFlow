@@ -101,7 +101,7 @@ The database requires Node.js 22.13 or later (Node 24 recommended). `npm run db:
 
 ## Days 26–34: API, dashboard and regression management
 
-Run `npm run start`, then open `http://127.0.0.1:4180`. The server seeds the metadata catalog, serves the local dashboard and binds to loopback. Select a scenario for a quick run or start the complete catalog as a regression. The order scenario automatically includes the customer prerequisite. Status and step reports are persisted in SQLite. Select View to inspect steps and download traces or failure screenshots. Rerun executes failed scenarios, or the original selection when nothing failed, and links the previous run for comparison.
+Run `npm run start`, then open `http://127.0.0.1:4180`. The server seeds the metadata catalog, serves the local dashboard and binds to loopback. Sign in to the Dashboard and open Quick Test to select a scenario or start a full regression. The order scenario automatically includes the customer prerequisite. Status and step reports are persisted in SQLite. Open Test Results and select View to inspect steps and download traces or failure screenshots. Rerun executes failed scenarios, or the original selection when nothing failed, and links the previous run for comparison.
 
 Use the Browser mode selector to choose **Headless (background)** or **Headed (visible browser)** before starting a quick run or full regression. Headed runs slow down browser actions slightly for easier viewing, then close the browser at completion. Reruns preserve the original browser mode. API callers may send `browserMode: "headed"`; omitted mode defaults to headless.
 
@@ -134,13 +134,13 @@ Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog res
 
 ## AI assistant with local Ollama
 
-Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and enter a natural-language request in the **AI automation assistant** panel. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The browser mode follows the dashboard selector. After a run finishes, select View and choose **Analyze selected run** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
+Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and open **Quick Test** and enter a natural-language request in the **AI automation assistant** panel. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The browser mode follows the dashboard selector. After a run finishes, open Test Results, select View and choose **Analyze with AI** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
 
 Configuration: `METAFLOW_OLLAMA_URL` defaults to `http://127.0.0.1:11434`; `METAFLOW_OLLAMA_MODEL` defaults to `qwen2.5:3b`. No external API key is required. Model loading and generation can take time on CPU. The automated test suite uses an injected test model with real MCP calls; the dashboard uses the configured Ollama model.
 
 ## Public practice websites
 
-Select **Website** in the dashboard to choose the local demo, [Toolshop](https://practicesoftwaretesting.com/) or [Automation Exercise](https://www.automationexercise.com/). Quick run uses the chosen scenario; full regression executes only the selected website's catalog. The AI assistant honors the selection and can switch to a website explicitly named in the request. Examples:
+Select **Website** in Quick Test to choose the local demo, [Toolshop](https://practicesoftwaretesting.com/) or [Automation Exercise](https://www.automationexercise.com/). Quick run uses the chosen scenario; full regression executes only the selected website's catalog. The AI assistant honors the selection and can switch to a website explicitly named in the request. Examples:
 
 - `Run Toolshop hammer add to cart and verify total` (TS002).
 - `Run Automation Exercise Blue Top search` (AE001).
@@ -170,7 +170,7 @@ Natural-language examples: `Run Toolshop registration and login`, `Run Automatio
 
 Start the server (`npm run start`) and open `http://127.0.0.1:4180`. Click **Create account** and enter your name, email and a password of at least eight characters. The first registered account becomes the administrator. Every subsequent signup creates a regular user. Sign in with the email and password you registered; sign out from the header when finished.
 
-An administrator can view registered users and promote or demote other accounts in **Administrator · User management**. Regular users can execute the shared website scenarios, use the AI assistant and view shared run history. Admin routes reject regular accounts even when called directly. The last administrator cannot be demoted. On Windows, the server defaults to SQL Server Express (`localhost\SQLEXPRESS`) using Windows Authentication. It creates `MetaFlowDB` and the `dbo.users`, `dbo.user_sessions`, and `dbo.login_history` tables on startup. The original SQLite account records are imported once, preserving account IDs, roles and password hashes. Sign in again after migration; sessions are issued by SQL Server. Passwords are salted and hashed with scrypt, sessions are stored as token hashes and expire after eight hours. The dashboard uses an HTTP-only, same-site cookie. No account secrets belong in Git.
+An administrator can view registered users and promote or demote other accounts in **Administration → User management**. Regular users can execute the shared website scenarios, use the AI assistant and view shared run history. Admin routes reject regular accounts even when called directly. The last administrator cannot be demoted. On Windows, the server defaults to SQL Server Express (`localhost\SQLEXPRESS`) using Windows Authentication. It creates `MetaFlowDB` and the `dbo.users`, `dbo.user_sessions`, and `dbo.login_history` tables on startup. The original SQLite account records are imported once, preserving account IDs, roles and password hashes. Sign in again after migration; sessions are issued by SQL Server. Passwords are salted and hashed with scrypt, sessions are stored as token hashes and expire after eight hours. The dashboard uses an HTTP-only, same-site cookie. No account secrets belong in Git.
 
 ### Test login and permissions through the API (PowerShell)
 
@@ -238,7 +238,7 @@ From another terminal, run `powershell.exe -NoProfile -File tests/sqlserver/acco
 
 ## SQL Server DB testing from the dashboard with AI and MCP
 
-Select **MetaFlow SQL Server DB Testing** from Website. Choose one scenario or click Full regression. These HTTP and database tests run without opening a browser; their step results include API status codes, SQL row and role checks and the isolated database name.
+Open **Quick Test** and select **MetaFlow SQL Server DB Testing** from Website. Choose one scenario or click Full regression. These HTTP and database tests run without opening a browser; their step results include API status codes, SQL row and role checks and the isolated database name.
 
 | Scenario | Live API and SQL checks |
 |---|---|
@@ -256,7 +256,7 @@ Use natural language with Ask assistant, for example:
 
 The assistant uses Ollama to choose an approved scenario and MCP `start_run` to queue it. `list_scenarios` and `start_run` accept `website: "sqlserver"`. The run engine opens an isolated HTTP instance using the actual MetaFlow account API and a separate SQL Server database for each scenario. Synthetic signup data and fixed parameterized SQL assertions are generated by the runner; the AI receives only scenario definitions and test evidence. No arbitrary SQL execution is exposed to AI or MCP. The database connection uses the configured `METAFLOW_SQLSERVER_INSTANCE` Windows Authentication settings.
 
-After the run completes, click **View** on the execution history row. Read the SQL verification steps and database name (for example `MetaFlowDB_TestRun_<run UUID without hyphens>_DB001`). Click **Analyze selected run** to ask Ollama for evidence-based analysis. Refresh Databases in SSMS, select the exact database name from the report, and execute:
+After the run completes, open **Test Results** and click **View** on the execution history row. Read the SQL verification steps and database name (for example `MetaFlowDB_TestRun_<run UUID without hyphens>_DB001`). Click **Analyze with AI** to ask Ollama for evidence-based analysis. Refresh Databases in SSMS, select the exact database name from the report, and execute:
 
 ```sql
 SELECT id, name, email, role, created_at, last_login_at FROM dbo.users;
@@ -266,3 +266,15 @@ SELECT COUNT(*) AS hashed_accounts FROM dbo.users WHERE LEN(password_hash) = 161
 ```
 
 Passing scenarios close all test sessions and retain synthetic users and successful login history for SSMS inspection. Separate test databases are intentionally preserved for inspection and reruns create new databases. They are named with the `MetaFlowDB_TestRun_` prefix. The application account database `MetaFlowDB` continues to store actual user accounts and is excluded from automated authentication scenarios. These SQL Server scenarios need Windows, a running SQL Server instance and permission to create databases. The existing portable automated API regression remains SQLite-backed.
+
+
+## Dashboard workspace modules
+
+After sign-in, MetaFlow opens the Dashboard. Its metrics and charts are calculated from the persisted run history. Pass rate is passed runs divided by completed runs (passed plus failed). The daily trend groups completed runs by local completion date; queued and running runs are shown separately. Filter the dashboard by period and automation target.
+
+- **Dashboard** — daily pass-rate chart, status distribution, total/passed/failed runs, quality by target and recent executions.
+- **Quick Test** — scenario selection, quick/full regression, headed or headless execution, and the Ollama/MCP assistant with example prompts. SQL Server scenarios use headless API and database checks.
+- **Test Cases** — searchable scenario catalog, target filter, last recorded scenario result and Configure to open the selected scenario in Quick Test.
+- **Test Results** — search and filter execution history, inspect detailed HTTP/SQL evidence and artifacts, rerun and analyze completed runs.
+- **Reports** — period/target summaries, daily execution counts, CSV export, JSON run evidence, and print or save as PDF using the browser.
+- **Administration** — available to administrators for user and role management.

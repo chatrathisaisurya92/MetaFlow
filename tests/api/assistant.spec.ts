@@ -41,6 +41,7 @@ test("AI planner invokes real MCP tools and analysis receives real evidence", as
 
 test("Assistant panel and validation are available", async ({ page, request }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Quick Test", exact: true }).click();
     await expect(page.getByRole("heading", { name: "AI automation assistant" })).toBeVisible();
     expect((await request.post("/api/assistant", { data: { prompt: "" } })).status()).toBe(400);
 });
