@@ -8,6 +8,7 @@ interface CatalogRow {
     screenId: string;
     name: string;
     website: Website;
+    executionType: "ui" | "api";
 }
 
 export class MetadataStore {
@@ -56,10 +57,10 @@ export class MetadataStore {
 
     list(website?: Website): CatalogRow[] {
         const rows = this.database.prepare(`
-            SELECT s.scenario_id AS scenarioId, s.screen_id AS screenId, s.name, sc.metadata_json AS screen
+            SELECT s.scenario_id AS scenarioId, s.screen_id AS screenId, s.name, CASE WHEN json_type(s.metadata_json, '$.apiChecks') = 'array' THEN 'api' ELSE 'ui' END AS executionType, sc.metadata_json AS screen
             FROM scenarios s JOIN screens sc ON sc.screen_id = s.screen_id ORDER BY s.scenario_id
         `).all();
-        return rows.map(row => ({ scenarioId: String(row.scenarioId), screenId: String(row.screenId), name: String(row.name), website: websiteForUrl(this.validator.screen(JSON.parse(String(row.screen))).url) }))
+        return rows.map(row => ({ scenarioId: String(row.scenarioId), screenId: String(row.screenId), name: String(row.name), executionType: row.executionType as "ui" | "api", website: websiteForUrl(this.validator.screen(JSON.parse(String(row.screen))).url) }))
             .filter(row => website === undefined || row.website === website);
     }
 }

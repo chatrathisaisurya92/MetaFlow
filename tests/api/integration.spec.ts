@@ -39,6 +39,10 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await page.getByLabel("Website").selectOption("toolshop");
     await expect(page.locator("#scenario option")).toHaveCount(6);
     await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("TS001");
+    await page.getByLabel("Scenario", { exact: true }).selectOption("TS006");
+    await expect(page.getByLabel("Browser mode", { exact: true })).toBeDisabled();
+    await page.getByLabel("Scenario", { exact: true }).selectOption("TS001");
+    await expect(page.getByLabel("Browser mode", { exact: true })).toBeEnabled();
     await page.getByLabel("Website").selectOption("automation-exercise");
     await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("AE001");
     await page.getByLabel("Website").selectOption("local");

@@ -53,8 +53,13 @@ async function main() {
         res.json(listScenarios(website));
     });
     app.post("/api/assistant", async (req, res) => {
-        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), website: z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional() }).safeParse(req.body);
+        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), website: z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional(), skill: z.discriminatedUnion("mode", [z.object({ mode: z.literal("quick"), scenarioId: z.string().min(1) }), z.object({ mode: z.literal("full") })]).optional() }).safeParse(req.body);
         if (!input.success) { res.status(400).json({ error: "Enter a valid prompt and browser mode" }); return; }
+        const { skill, website } = input.data;
+        if (skill?.mode === "quick" && !listScenarios(website).some(row => row.scenarioId === skill.scenarioId)) {
+            res.status(400).json({ error: "Skill does not belong to the selected target" }); return;
+        }
+        if (skill && input.data.analyzeOnly) { res.status(400).json({ error: "Select execution or analysis" }); return; }
         res.json(await assistant.respond(input.data));
     });
     app.get("/api/runs", (_req, res) => res.json(runs.list()));

@@ -134,13 +134,13 @@ Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog res
 
 ## AI assistant with local Ollama
 
-Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and open **Quick Test** and enter a natural-language request in the **AI automation assistant** panel. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The AI assistant has its own **AI browser mode** selector. Choose Headed for visible browser execution or Headless for background execution. SQL Server and API-only scenarios run without a browser. After a run finishes, open Test Results, select View and choose **Analyze with AI** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
+Start Ollama and ensure `ollama list` includes `qwen2.5:3b` (or set `METAFLOW_OLLAMA_MODEL` to another installed model). Start MetaFlow normally and open **AI Assistant** and enter a natural-language request in the prompt editor. Examples: `Run customer registration`, `Run the full regression`, `Analyze the latest failed run`. The assistant uses an Ollama structured-output plan to select a permitted action and a real MCP stdio client to call `list_scenarios`, `start_run`, `list_runs` and `get_run`. The AI Assistant has its own **AI browser mode** selector. Choose Headed for visible browser execution or Headless for background execution. API and SQL Server skills automatically disable browser mode. After a run finishes, open Test Results, select View and choose **Analyze with AI** to send its recorded step evidence to the local model. Analysis distinguishes reported failures from suggested causes and does not execute a new run.
 
 Configuration: `METAFLOW_OLLAMA_URL` defaults to `http://127.0.0.1:11434`; `METAFLOW_OLLAMA_MODEL` defaults to `qwen2.5:3b`. No external API key is required. Model loading and generation can take time on CPU. The automated test suite uses an injected test model with real MCP calls; the dashboard uses the configured Ollama model.
 
 ## Public practice websites
 
-Select **Website** in Quick Test to choose the local demo, [Toolshop](https://practicesoftwaretesting.com/) or [Automation Exercise](https://www.automationexercise.com/). Quick run uses the chosen scenario; full regression executes only the selected website's catalog. The AI assistant honors the selection and can switch to a website explicitly named in the request. Examples:
+Select **Website** in Quick Test to choose the local demo, [Toolshop](https://practicesoftwaretesting.com/) or [Automation Exercise](https://www.automationexercise.com/). Quick run uses the chosen scenario; full regression executes only the selected website's catalog. In AI Assistant, choose its separate testing target. A website explicitly named in the prompt takes precedence. Examples:
 
 - `Run Toolshop hammer add to cart and verify total` (TS002).
 - `Run Automation Exercise Blue Top search` (AE001).
@@ -238,7 +238,7 @@ From another terminal, run `powershell.exe -NoProfile -File tests/sqlserver/acco
 
 ## SQL Server DB testing from the dashboard with AI and MCP
 
-Open **Quick Test** and select **MetaFlow SQL Server DB Testing** from Website. Choose one scenario or click Full regression. These HTTP and database tests run without opening a browser; their step results include API status codes, SQL row and role checks and the isolated database name.
+Open **AI Assistant**, filter SQL Server skills and use DB001, DB002, DB003 or the SQL Server full regression. For manual execution, open **Quick Test** and select **MetaFlow SQL Server DB Testing** from Website. Choose one scenario or click Full regression. These HTTP and database tests run without opening a browser; their step results include API status codes, SQL row and role checks and the isolated database name.
 
 | Scenario | Live API and SQL checks |
 |---|---|
@@ -273,8 +273,16 @@ Passing scenarios close all test sessions and retain synthetic users and success
 After sign-in, MetaFlow opens the Dashboard. Its metrics and charts are calculated from the persisted run history. Pass rate is passed runs divided by completed runs (passed plus failed). The daily trend groups completed runs by local completion date; queued and running runs are shown separately. Filter the dashboard by period and automation target.
 
 - **Dashboard** — daily pass-rate chart, status distribution, total/passed/failed runs, quality by target and recent executions.
-- **Quick Test** — scenario selection, quick/full regression, headed or headless execution, and the Ollama/MCP assistant with example prompts. SQL Server scenarios use headless API and database checks.
+- **Quick Test** — manual scenario selection, quick/full regression and browser-mode selection. API/SQL scenarios use HTTP and database checks.
+- **AI Assistant** — separate testing-skill library, editable prefilled prompts, direct MCP execution and Ollama-based natural-language planning and failure analysis.
 - **Test Cases** — searchable scenario catalog, target filter, last recorded scenario result and Configure to open the selected scenario in Quick Test.
 - **Test Results** — search and filter execution history, inspect detailed HTTP/SQL evidence and artifacts, rerun and analyze completed runs.
 - **Reports** — period/target summaries, daily execution counts, CSV export, JSON run evidence, and print or save as PDF using the browser.
 - **Administration** — available to administrators for user and role management.
+
+
+### AI Assistant testing skills
+
+The skill library is generated from the actual scenario catalog, including all 18 individual browser, API and SQL Server test cases plus four target-specific full regressions. Filter by test type, target or keywords such as login, negative, checkout or API. **Use prompt** fills the editable natural-language request. **Run** or **Run selected skill** sends the exact approved scenario to MCP `start_run` directly, without an LLM planning call. **Ask assistant** uses Ollama to interpret the editable prompt. **Analyze selected run** uses MCP `get_run` with recorded evidence.
+
+The AI testing target and browser mode are independent of manual Quick Test. API-only and SQL Server skills disable browser mode, and browser-based skills restore the selected headed/headless preference. The server also enforces headless execution for API-only and SQL Server tests. Completed results are available in Test Results, including SQL database names, HTTP/SQL verification evidence and rerun actions.

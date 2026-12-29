@@ -28,6 +28,7 @@
       <nav aria-label="Workspace modules" id="navigation">
         <button class="nav-link active" data-page="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Dashboard</button>
         <button class="nav-link" data-page="quick"><span class="nav-icon" aria-hidden="true">▷</span>Quick Test</button>
+        <button class="nav-link" data-page="assistant"><span class="nav-icon" aria-hidden="true">✦</span>AI Assistant</button>
         <button class="nav-link" data-page="cases"><span class="nav-icon" aria-hidden="true">☷</span>Test Cases</button>
         <button class="nav-link" data-page="results"><span class="nav-icon" aria-hidden="true">✓</span>Test Results</button>
         <button class="nav-link" data-page="reports"><span class="nav-icon" aria-hidden="true">▥</span>Reports</button>
@@ -59,14 +60,32 @@
           </div>
         </section>
         <section id="page-quick" class="module" hidden>
-          <div class="page-heading"><div><h1>Quick Test</h1><p>Execute a scenario manually or ask the AI assistant to run it.</p></div></div>
+          <div class="page-heading"><div><h1>Quick Test</h1><p>Execute a scenario manually or open the dedicated AI Assistant.</p></div><button class="secondary" data-go="assistant">AI Assistant →</button></div>
           <section class="card"><div class="card-heading"><div><h2>Start a run</h2><p>Choose a website or SQL Server target.</p></div></div>
             <form id="run-form" class="run-form"><label>Website<select id="website" aria-label="Website"></select></label><label>Scenario<select id="scenario" aria-label="Scenario"></select></label><label>Browser mode<select id="browser-mode" aria-label="Browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select></label><div class="buttons"><button type="submit">Quick run</button><button id="full" type="button" class="secondary">Full regression</button></div></form>
             <p class="hint">API-only scenarios execute HTTP requests directly.</p><p id="sql-info" class="info" hidden>SQL Server scenarios create isolated test databases and record API responses and SQL verification. Open the database name shown in Test Results in SSMS.</p><p id="notice" role="status"></p><div id="quick-run-summary" class="quick-summary" hidden></div>
           </section>
-          <section class="card assistant-card"><div class="card-heading"><div><h2>AI automation assistant</h2><p>Use local Ollama and MCP to execute and analyze tests in natural language.</p></div><div class="assistant-label"><span class="connection-dot"></span> AI / MCP</div></div>
-            <label for="ai-prompt">Tell MetaFlow what to do</label><textarea id="ai-prompt" rows="4" maxlength="2000" placeholder="Run SQL Server signup and verify database, or Run Toolshop cart test"></textarea><div class="prompt-examples"><button class="prompt-chip" data-prompt="Run SQL Server signup login and admin access scenarios and verify the details in database">SQL Server authentication</button><button class="prompt-chip" data-prompt="Run Toolshop checkout">Toolshop checkout</button><button class="prompt-chip" data-prompt="Run Automation Exercise API testing">Automation Exercise API</button></div><div class="assistant-mode"><label for="ai-browser-mode">AI browser mode</label><select id="ai-browser-mode" aria-label="AI browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select><p class="hint">The AI assistant uses this mode for browser-based tests. SQL Server and API-only scenarios run without a browser.</p></div><div class="buttons"><button id="ai-send">Ask assistant</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div><p id="ai-status" role="status"></p><pre id="ai-result" aria-live="polite" hidden></pre>
-          </section>
+        </section>
+        <section id="page-assistant" class="module" hidden>
+          <div class="page-heading"><div><h1>AI Assistant</h1><p>Select a testing skill, run it directly through MCP, or ask Ollama in natural language.</p></div><button class="secondary" data-go="results">Test Results →</button></div>
+          <div class="assistant-layout">
+            <section class="card skill-library">
+              <div class="card-heading"><div><h2>Testing skills <span id="skill-count" class="count-badge">0</span></h2><p>Choose a registered scenario or full regression.</p></div></div>
+              <div class="skill-filters"><label>Search skills<input id="skill-search" type="search" placeholder="Search login, API, checkout, SQL…"></label><label>Test type<select id="skill-type" aria-label="Skill test type"><option value="all">All types</option><option value="ui">Browser / UI</option><option value="api">API testing</option><option value="sql">SQL Server</option><option value="regression">Regression</option></select></label><label>Target<select id="skill-target" aria-label="Skill target"><option value="all">All targets</option></select></label></div>
+              <div class="skill-list" id="skill-list" aria-label="Testing skills"></div>
+            </section>
+            <div class="assistant-workbench">
+              <section class="card assistant-card"><div class="card-heading"><div><h2>AI automation assistant</h2><p>Customize the prompt or execute a selected skill.</p></div><div class="assistant-label">AI / MCP</div></div>
+                <label for="ai-target">Testing target</label><select id="ai-target" aria-label="AI testing target"></select>
+                <div id="selected-skill" class="selected-skill" hidden></div>
+                <label for="ai-prompt" class="ai-prompt-label">Tell MetaFlow what to do</label><textarea id="ai-prompt" rows="5" maxlength="2000" placeholder="Run SQL Server signup and verify database, or Run Toolshop cart test"></textarea>
+                <div class="assistant-mode"><label for="ai-browser-mode">AI browser mode</label><select id="ai-browser-mode" aria-label="AI browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select><p id="ai-mode-hint" class="hint"></p></div>
+                <div class="buttons assistant-actions"><button id="ai-send">Ask assistant</button><button id="ai-run-skill" class="secondary" disabled>Run selected skill</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div>
+                <p id="ai-status" role="status"></p><pre id="ai-result" aria-live="polite" hidden></pre>
+              </section>
+              <section class="card assistant-summary"><div class="card-heading"><div><h2>Selected run</h2><p>Track your current execution and view detailed evidence.</p></div></div><div id="ai-run-summary"><p>Choose a skill or enter a request to start a test.</p></div></section>
+            </div>
+          </div>
         </section>
         <section id="page-cases" class="module" hidden>
           <div class="page-heading"><div><h1>Test Cases</h1><p>Browse the automation catalog and run an individual scenario.</p></div><button data-go="quick" class="primary">＋ New test</button></div>

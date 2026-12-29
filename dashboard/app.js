@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const pages = { dashboard: 'Dashboard', quick: 'Quick Test', cases: 'Test Cases', results: 'Test Results', reports: 'Reports', admin: 'Administration' };
+const pages = { dashboard: 'Dashboard', quick: 'Quick Test', assistant: 'AI Assistant', cases: 'Test Cases', results: 'Test Results', reports: 'Reports', admin: 'Administration' };
 const statusColors = { passed: '#16855f', failed: '#c7444c', running: '#315cdb', queued: '#d39b3a' };
 let account;
 let selected;
@@ -9,6 +9,11 @@ let catalog = [];
 let runs = [];
 let refreshing = false;
 let signup = false;
+let selectedSkill;
+let assistantBusy = false;
+let assistantRequestId = 0;
+let preferredAiMode = "headless";
+let preferredManualMode = "headless";
 
 function siteName(id) {
     return sites.find(site => site.id === (id || 'local'))?.name || ({local:'MetaFlow local demo',toolshop:'Toolshop','automation-exercise':'Automation Exercise',sqlserver:'MetaFlow SQL Server DB Testing'})[id || 'local'] || id;
@@ -115,20 +120,23 @@ function setPage(page) {
 function renderCurrent() {
     if (activePage === 'dashboard') renderDashboard();
     if (activePage === 'quick') renderQuick();
+    if (activePage === 'assistant') { renderSkills(); renderAssistantSummary(); }
     if (activePage === 'cases') renderCases();
     if (activePage === 'results') renderResults();
     if (activePage === 'reports') renderReports();
 }
 function fillTargets() {
-    for (const id of ['website','dashboard-target','case-target','result-target','report-target']) {
+    for (const id of ['website','ai-target','skill-target','dashboard-target','case-target','result-target','report-target']) {
         const select = $(id);
-        const previous = select.value || (id === 'website' ? 'local' : 'all');
+        const singleTarget = id === 'website' || id === 'ai-target';
+        const previous = select.value || (singleTarget ? 'local' : 'all');
         select.replaceChildren();
-        if (id !== 'website') select.append(new Option('All targets','all'));
+        if (!singleTarget) select.append(new Option('All targets','all'));
         for (const site of sites) select.append(new Option(site.name,site.id));
         if ([...select.options].some(option=>option.value === previous)) select.value=previous;
     }
     loadScenarios();
+    updateAiBrowserMode();
 }
 function loadScenarios() {
     const website = $('website').value || 'local';
@@ -136,11 +144,16 @@ function loadScenarios() {
     const previous = scenario.value;
     const sql = website === 'sqlserver';
     $('sql-info').hidden = !sql;
-    $('browser-mode').disabled = sql;
-    if (sql) $('browser-mode').value = 'headless';
     const rows = catalog.filter(row=>row.website === website);
     scenario.replaceChildren(...rows.map(row=>new Option(row.scenarioId+' — '+row.name,row.scenarioId)));
     if (rows.some(row=>row.scenarioId===previous)) scenario.value=previous;
+    updateManualBrowserMode();
+}
+function updateManualBrowserMode(){
+    const scenario=catalog.find(row=>row.scenarioId===$('scenario').value);
+    const disabled=$('website').value==='sqlserver'||scenario?.executionType==='api';
+    $('browser-mode').disabled=disabled;
+    $('browser-mode').value=disabled?'headless':preferredManualMode;
 }
 async function loadWorkspace() {
     const user = account;
@@ -243,7 +256,7 @@ function renderDashboard() {
     drawTrend(dailyGroups(rows,period,true));
 }
 
-function scenarioType(id){return id.startsWith('DB')?'API + SQL':id==='TS006'||id==='AE006'?'API':'UI';}
+function scenarioType(id){const type=catalog.find(row=>row.scenarioId===id)?.executionType;return type==='sql'?'API + SQL':type==='api'?'API':'UI';}
 function renderCases(){
     const query=$('case-search').value.trim().toLowerCase(), target=$('case-target').value;
     const rows=catalog.filter(item=>(target==='all'||item.website===target)&&`${item.scenarioId} ${item.name} ${siteName(item.website)}`.toLowerCase().includes(query));
@@ -299,7 +312,7 @@ function renderDetails(){
     if(run.error)details.append(element('p',run.error,'error'));
     const actions=element('div','','detail-actions');actions.append(button('Download JSON',()=>downloadRun(run)));
     if(run.trace)actions.append(button('Download trace',()=>artifact(run,run.trace).catch(notify)));
-    if(['passed','failed'].includes(run.status))actions.append(button('Rerun',()=>rerun(run.id)),button('Analyze with AI',()=>{setPage('quick');$('ai-prompt').value='Analyze this run and explain any failed checks';askAssistant(true);},'primary'));
+    if(['passed','failed'].includes(run.status))actions.append(button('Rerun',()=>rerun(run.id)),button('Analyze with AI',()=>openAssistantAnalysis(run),'primary'));
     details.append(actions);
     if(!run.reports.length)details.append(element('p','Scenario evidence will appear when execution completes.'));
     for(const report of run.reports){
@@ -345,23 +358,119 @@ async function rerun(id){try{const next=await api('/runs/'+id+'/rerun','POST');s
 async function submit(mode){
     try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value,website:$('website').value});selected=result.id;$('notice').textContent='Run queued. Track the status below or open Test Results.';await refresh();}catch(error){$('notice').textContent=error.message;}
 }
-async function askAssistant(analyzeOnly){
+function availableSkills(){
+    const individual=catalog.map(row=>({
+        id:row.scenarioId, website:row.website, category:row.executionType, browser:row.executionType==='ui',
+        title:row.name, prompt:`Run ${siteName(row.website)} scenario ${row.scenarioId}: ${row.name}`, mode:'quick', scenarioId:row.scenarioId
+    }));
+    const regression=sites.map(site=>({
+        id:'full-'+site.id, website:site.id, category:'regression', browser:catalog.some(row=>row.website===site.id&&row.executionType==='ui'),
+        title:site.name+' full regression', prompt:site.id==='sqlserver'?'Run all SQL Server tests':`Run the full regression for ${site.name}`, mode:'full'
+    }));
+    return [...individual,...regression];
+}
+const skillLabels={ui:'Browser / UI',api:'API',sql:'API + SQL',regression:'Regression'};
+function renderSkills(){
+    const target=$('skill-target').value||'all',category=$('skill-type').value,query=$('skill-search').value.toLowerCase().trim();
+    const skills=availableSkills().filter(skill=>(target==='all'||skill.website===target)&&(category==='all'||skill.category===category)&&`${skill.id} ${skill.title} ${siteName(skill.website)} ${skillLabels[skill.category]}`.toLowerCase().includes(query));
+    $('skill-count').textContent=String(skills.length);
+    const list=$('skill-list');list.replaceChildren();
+    for(const skill of skills){
+        const card=element('article','','skill-card'+(selectedSkill?.id===skill.id?' selected':''));
+        card.dataset.skill=skill.id;
+        const heading=element('div','','skill-heading');
+        heading.append(element('span',skill.mode==='full'?'FULL REGRESSION':skill.id,'skill-id'),element('span',skillLabels[skill.category],'skill-tag '+skill.category));
+        const actions=element('div','','skill-actions');
+        const use=button('Use prompt',()=>chooseSkill(skill));
+        const run=button('Run',()=>{chooseSkill(skill);askAssistant(false,true);},'primary');
+        run.setAttribute('aria-label','Run '+skill.id+' skill');
+        use.disabled=run.disabled=assistantBusy;
+        actions.append(use,run);
+        card.append(heading,element('h3',skill.title),element('p',siteName(skill.website)),actions);
+        list.append(card);
+    }
+    if(!skills.length)list.append(element('p','No skills match these filters.','empty-cell'));
+    const selection=$('selected-skill');
+    selection.hidden=!selectedSkill;selection.replaceChildren();
+    if(selectedSkill)selection.append(element('strong',selectedSkill.title),element('span','Selected skill · '+skillLabels[selectedSkill.category]));
+    $('ai-run-skill').disabled=!selectedSkill||assistantBusy;
+}
+function chooseSkill(skill){
+    selectedSkill=skill;
+    $('ai-target').value=skill.website;
+    $('ai-prompt').value=skill.prompt;
+    updateAiBrowserMode();
+    renderSkills();
+    $('ai-prompt').focus({preventScroll:true});
+    if(window.innerWidth<=850)$('ai-prompt').scrollIntoView({block:'center',behavior:'smooth'});
+}
+function promptTarget(prompt){
+    const mentioned=[/\btool\s*shop\b/i.test(prompt)?'toolshop':null,/\bautomation\s+exercise\b/i.test(prompt)?'automation-exercise':null,/\b(?:sql\s*server|sqlexpress|metaflowdb|ssms|database testing|db testing)\b/i.test(prompt)?'sqlserver':null].filter(Boolean);
+    return mentioned.length===1?mentioned[0]:$('ai-target').value||'local';
+}
+function updateAiBrowserMode(){
+    const prompt=$('ai-prompt').value.trim();
+    const target=promptTarget(prompt);
+    const scenario=catalog.find(row=>row.website===target&&new RegExp('\\b'+row.scenarioId+'\\b','i').test(prompt));
+    const full=/\b(?:full regression|all (?:sql\s*server\s+)?(?:tests|scenarios|authentication tests)|every scenario|complete regression)\b/i.test(prompt);
+    const analysis=/^\s*(?:analyze|explain|list|show)\b/i.test(prompt);
+    const sql=target==='sqlserver'||(!/\b(?:tool\s*shop|automation\s+exercise)\b/i.test(prompt)&&target==='local'&&/\b(?:sign\s*up|sign\s*in|login|admin(?:istrator)? access|authentication)\b/i.test(prompt));
+    const apiOnly=selectedSkill?!selectedSkill.browser:sql||(!full&&(scenario?.executionType==='api'||/\b(?:api|rest|http)\b/i.test(prompt)));
+    const disabled=apiOnly||analysis;
+    $('ai-browser-mode').disabled=disabled;
+    $('ai-browser-mode').value=disabled?'headless':preferredAiMode;
+    $('ai-mode-hint').textContent=analysis?'Analysis uses recorded evidence without a browser.':apiOnly?'This test uses API or SQL requests. Browser mode is disabled.':'Choose Headed to watch browser-based tests, or Headless to run in the background.';
+}
+function renderAssistantSummary(){
+    const summary=$('ai-run-summary'),run=runs.find(row=>row.id===selected);
+    summary.replaceChildren();
+    if(!run){summary.append(element('p','Choose a skill or enter a request to start a test.'));return;}
+    const block=element('div','','quick-summary'),info=element('div');
+    info.append(element('strong',`Run ${run.id.slice(0,8)} · `),statusBadge(run.status),element('div',run.scenarios.join(', '),'table-sub'));
+    block.append(info,button('View result',()=>openRun(run.id)));
+    summary.append(block);
+}
+function openAssistantAnalysis(run){
+    selected=run.id;selectedSkill=undefined;
+    $('ai-target').value=run.website||'local';
+    $('ai-prompt').value='Analyze this run and explain any failed checks';
+    setPage('assistant');updateAiBrowserMode();askAssistant(true);
+}
+async function askAssistant(analyzeOnly, direct=false){
+    if(assistantBusy)return;
+    const skill=direct?selectedSkill:undefined;
+    if(direct&&!skill)return;
     const prompt=$('ai-prompt').value.trim()||(analyzeOnly?'Analyze the selected run and explain failures':'');
-    if(!prompt){$('ai-status').textContent='Enter a request first.';return;}
+    if(!prompt){$('ai-status').textContent='Enter a request or select a testing skill.';return;}
     const user=account;
-    $('ai-send').disabled=$('ai-analyze').disabled=true;$('ai-status').textContent='Thinking with the local LLM and MCP tools…';$('ai-result').hidden=true;
+    const requestId=++assistantRequestId;
+    assistantBusy=true;
+    $('ai-send').disabled=$('ai-analyze').disabled=true;
+    $('ai-status').textContent=direct?'Queuing selected skill through MCP…':'Thinking with the local LLM and MCP tools…';
+    $('ai-result').hidden=true;
+    renderSkills();
     try{
-        const result=await api('/assistant','POST',{prompt,browserMode:$('ai-browser-mode').value,website:$('website').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly});
-        if(account!==user)return;
-        $('ai-status').textContent=result.model+' · MCP: '+result.tool;$('ai-result').textContent=result.message;$('ai-result').hidden=false;
-        if(result.website&&result.website!==$('website').value&&!analyzeOnly){$('website').value=result.website;loadScenarios();}
-        if(result.runId){selected=result.runId;await refresh();}
-    }catch(error){if(account===user)$('ai-status').textContent=error.message;}
-    finally{$('ai-send').disabled=$('ai-analyze').disabled=false;}
+        const payload={prompt,browserMode:$('ai-browser-mode').value,website:skill?.website||$('ai-target').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly};
+        if(skill)payload.skill=skill.mode==='quick'?{mode:'quick',scenarioId:skill.scenarioId}:{mode:'full'};
+        const result=await api('/assistant','POST',payload);
+        if(requestId!==assistantRequestId||account!==user)return;
+        $('ai-status').textContent=result.model+' · MCP: '+result.tool;
+        $('ai-result').textContent=result.message;$('ai-result').hidden=false;
+        if(result.website&&!analyzeOnly&&$('ai-prompt').value===prompt){$('ai-target').value=result.website;updateAiBrowserMode();}
+        if(result.runId){selected=result.runId;await refresh();renderAssistantSummary();}
+    }catch(error){if(requestId===assistantRequestId&&account===user)$('ai-status').textContent=error.message;}
+    finally{
+        if(requestId===assistantRequestId){
+            assistantBusy=false;
+            $('ai-send').disabled=$('ai-analyze').disabled=false;
+            renderSkills();
+        }
+    }
 }
 
 function showLogin(){
-    account=undefined;selected=undefined;sites=[];catalog=[];runs=[];
+    account=undefined;selected=undefined;selectedSkill=undefined;sites=[];catalog=[];runs=[];assistantBusy=false;assistantRequestId++;
+    $('ai-send').disabled=$('ai-analyze').disabled=false;
     $('workspace').hidden=true;$('auth-panel').hidden=false;$('admin-nav').hidden=true;$('users').replaceChildren();
     $('ai-result').hidden=true;$('ai-result').textContent='';$('ai-prompt').value='';$('ai-status').textContent='';$('notice').textContent='';$('auth-password').value='';notify('');
 }
@@ -393,9 +502,12 @@ for(const input of ['dashboard-period','dashboard-target'])$(input).onchange=ren
 for(const input of ['case-search','case-target'])$(input).oninput=renderCases;
 for(const input of ['result-search','result-target','result-status'])$(input).oninput=renderResults;
 for(const input of ['report-period','report-target'])$(input).onchange=renderReports;
-for(const chip of document.querySelectorAll('[data-prompt]'))chip.onclick=()=>{$('ai-prompt').value=chip.dataset.prompt;$('ai-prompt').focus();};
-$('run-form').onsubmit=event=>{event.preventDefault();submit('quick');};$('full').onclick=()=>submit('full');$('website').onchange=loadScenarios;
-$('ai-send').onclick=()=>askAssistant(false);$('ai-analyze').onclick=()=>askAssistant(true);$('refresh').onclick=refreshDashboard;$('refresh-results').onclick=refresh;$('refresh-users').onclick=loadUsers;
+for(const id of ['skill-search','skill-target','skill-type'])$(id).oninput=renderSkills;
+$('ai-prompt').oninput=()=>{if(selectedSkill&&$('ai-prompt').value!==selectedSkill.prompt){selectedSkill=undefined;renderSkills();}updateAiBrowserMode();};
+$('ai-target').onchange=()=>{if(selectedSkill&&selectedSkill.website!==$('ai-target').value){selectedSkill=undefined;renderSkills();}updateAiBrowserMode();};
+$('ai-browser-mode').onchange=()=>{preferredAiMode=$('ai-browser-mode').value;};
+$('run-form').onsubmit=event=>{event.preventDefault();submit('quick');};$('full').onclick=()=>submit('full');$('website').onchange=loadScenarios;$('scenario').onchange=updateManualBrowserMode;$('browser-mode').onchange=()=>{preferredManualMode=$('browser-mode').value;};
+$('ai-send').onclick=()=>askAssistant(false);$('ai-run-skill').onclick=()=>askAssistant(false,true);$('ai-analyze').onclick=()=>askAssistant(true);$('refresh').onclick=refreshDashboard;$('refresh-results').onclick=refresh;$('refresh-users').onclick=loadUsers;
 $('export-csv').onclick=exportCsv;$('print-report').onclick=()=>window.print();
 $('auth-toggle').onclick=()=>setSignup(!signup);
 $('auth-form').onsubmit=async event=>{event.preventDefault();$('auth-submit').disabled=true;try{const user=await api('/auth/'+(signup?'signup':'login'),'POST',{name:$('account-name').value,email:$('account-email').value,password:$('account-password').value});$('account-password').value='';$('auth-status').textContent='';await showWorkspace(user);}catch(error){$('auth-status').textContent=error.message;}finally{$('auth-submit').disabled=false;}};

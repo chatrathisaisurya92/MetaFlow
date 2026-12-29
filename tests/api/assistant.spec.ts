@@ -41,7 +41,7 @@ test("AI planner invokes real MCP tools and analysis receives real evidence", as
 
 test("Assistant panel and validation are available", async ({ page, request }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Quick Test", exact: true }).click();
+    await page.getByRole("button", { name: "AI Assistant", exact: true }).click();
     await expect(page.getByRole("heading", { name: "AI automation assistant" })).toBeVisible();
     expect((await request.post("/api/assistant", { data: { prompt: "" } })).status()).toBe(400);
 });
@@ -89,27 +89,58 @@ test("AI scopes SQL Server authentication prompts to the intended database scena
     expect(reply.message).toContain("DB003");
 });
 
-test("AI assistant sends its own headed and headless selections", async ({ page }) => {
+test("AI Assistant skills prefill prompts and disable the browser for API and SQL", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Quick Test", exact: true }).click();
-    await page.getByLabel("Website", { exact: true }).selectOption("sqlserver");
-    await expect(page.getByLabel("Browser mode", { exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "AI Assistant", exact: true }).click();
+    await expect(page.locator("#skill-count")).toHaveText("22");
     const assistantMode = page.getByLabel("AI browser mode", { exact: true });
+    await page.locator('[data-skill="TS005"]').getByRole("button", { name: "Use prompt" }).click();
+    await expect(page.getByLabel("Tell MetaFlow what to do")).toHaveValue(/TS005/);
     await expect(assistantMode).toBeEnabled();
+    await assistantMode.selectOption("headed");
+    await page.getByLabel("Skill test type").selectOption("api");
+    await expect(page.locator("#skill-count")).toHaveText("2");
+    await page.locator('[data-skill="AE006"]').getByRole("button", { name: "Use prompt" }).click();
+    await expect(assistantMode).toBeDisabled();
     await expect(assistantMode).toHaveValue("headless");
-    const modes: string[] = [];
+    await page.getByLabel("Skill test type").selectOption("sql");
+    await expect(page.locator("#skill-count")).toHaveText("3");
+    await page.locator('[data-skill="DB002"]').getByRole("button", { name: "Use prompt" }).click();
+    await expect(page.getByLabel("Tell MetaFlow what to do")).toHaveValue(/DB002/);
+    await expect(assistantMode).toBeDisabled();
+    const submissions: Array<{ browserMode: string; website: string; skill?: { mode: string; scenarioId?: string } }> = [];
     await page.route("**/api/assistant", async route => {
         const body = route.request().postDataJSON();
-        modes.push(body.browserMode);
-        await route.fulfill({ json: { model: "test-model", tool: "start_run", website: "toolshop", message: "Run queued: TS005. Browser mode: " + body.browserMode } });
+        submissions.push(body);
+        await route.fulfill({ json: { model: "test-model", tool: "start_run", website: body.website, message: "Run queued. Browser mode: " + body.browserMode } });
     });
+    await page.getByRole("button", { name: "Run selected skill" }).click();
+    await expect(page.locator("#ai-result")).toContainText("headless");
+    expect(submissions[0]).toMatchObject({ website: "sqlserver", browserMode: "headless", skill: { mode: "quick", scenarioId: "DB002" } });
     await page.getByLabel("Tell MetaFlow what to do").fill("Run Toolshop checkout");
-    await assistantMode.selectOption("headed");
+    await expect(assistantMode).toBeEnabled();
+    await expect(assistantMode).toHaveValue("headed");
+    await expect(page.getByRole("button", { name: "Run selected skill" })).toBeDisabled();
     await page.getByRole("button", { name: "Ask assistant" }).click();
     await expect(page.locator("#ai-result")).toContainText("headed");
-    await expect(page.getByLabel("Browser mode", { exact: true })).toHaveValue("headless");
-    await assistantMode.selectOption("headless");
+    expect(submissions[1].browserMode).toBe("headed");
+    expect(submissions[1].skill).toBeUndefined();
+    await page.getByLabel("Tell MetaFlow what to do").fill("Run Automation Exercise API testing");
+    await expect(assistantMode).toBeDisabled();
     await page.getByRole("button", { name: "Ask assistant" }).click();
     await expect(page.locator("#ai-result")).toContainText("headless");
-    expect(modes).toEqual(["headed", "headless"]);
+    expect(submissions[2].browserMode).toBe("headless");
+});
+
+test("Direct selected skill executes through real MCP without asking the model", async ({ request }) => {
+    class UnusedModel extends OllamaModel {
+        override async chat(): Promise<string> { throw new Error("Direct skills must not require model planning"); }
+    }
+    const assistant = new AutomationAssistant("http://127.0.0.1:4181", "test-token", new UnusedModel("unused"));
+    const result = await assistant.respond({ prompt: "Run local scenario TC001", website: "local", browserMode: "headless", skill: { mode: "quick", scenarioId: "TC001" } });
+    expect(result.tool).toBe("start_run");
+    expect(result.model).toBe("Selected skill");
+    await expect.poll(async () => (await (await request.get("/api/runs/" + result.runId)).json()).status, { timeout: 60000 }).toBe("passed");
+    const rejected = await request.post("/api/assistant", { data: { prompt: "Run SQL skill", website: "local", skill: { mode: "quick", scenarioId: "DB001" } } });
+    expect(rejected.status()).toBe(400);
 });
