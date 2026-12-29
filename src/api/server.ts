@@ -1,6 +1,7 @@
 import express from "express";
 import { randomBytes } from "node:crypto";
-import { AccountStore } from "../db/account-store.js";
+import { SqlServerAccounts } from "../db/sqlserver-accounts.js";
+import { AccountStore, type AccountRepository } from "../db/account-store.js";
 import { accountRoutes } from "./account-routes.js";
 import { resolve, basename } from "node:path";
 import { openDatabase } from "../db/database.js";
@@ -30,7 +31,19 @@ async function main() {
     const app = express();
     app.use(express.json({ limit: "64kb" }));
     app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-    accountRoutes(app, new AccountStore(db), automationToken, businessToken, token);
+    const accountProvider = process.env.METAFLOW_ACCOUNT_DB ?? (process.platform === "win32" ? "sqlserver" : "sqlite");
+    let accounts: AccountRepository;
+    if (accountProvider === "sqlserver") {
+        const sqlAccounts = new SqlServerAccounts();
+        await sqlAccounts.initialize(db);
+        accounts = sqlAccounts;
+        console.log("Accounts: SQL Server (" + (process.env.METAFLOW_SQLSERVER_DATABASE ?? "MetaFlowDB") + ")");
+    } else if (accountProvider === "sqlite") {
+        accounts = new AccountStore(db);
+    } else {
+        throw Error("METAFLOW_ACCOUNT_DB must be sqlserver or sqlite");
+    }
+    accountRoutes(app, accounts, automationToken, businessToken, token);
     app.get("/api/websites", (_req, res) => res.json(websites));
     app.get("/api/scenarios", (req, res) => {
         const website = req.query.website;

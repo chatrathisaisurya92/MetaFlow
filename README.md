@@ -170,7 +170,7 @@ Natural-language examples: `Run Toolshop registration and login`, `Run Automatio
 
 Start the server (`npm run start`) and open `http://127.0.0.1:4180`. Click **Create account** and enter your name, email and a password of at least eight characters. The first registered account becomes the administrator. Every subsequent signup creates a regular user. Sign in with the email and password you registered; sign out from the header when finished.
 
-An administrator can view registered users and promote or demote other accounts in **Administrator · User management**. Regular users can execute the shared website scenarios, use the AI assistant and view shared run history. Admin routes reject regular accounts even when called directly. The last administrator cannot be demoted. The local SQLite schema creates the `users` and `user_sessions` tables automatically when the API starts, including on an existing database. Passwords are salted and hashed with scrypt, sessions are stored as token hashes and expire after eight hours. The dashboard uses an HTTP-only, same-site cookie. No account secrets belong in Git.
+An administrator can view registered users and promote or demote other accounts in **Administrator · User management**. Regular users can execute the shared website scenarios, use the AI assistant and view shared run history. Admin routes reject regular accounts even when called directly. The last administrator cannot be demoted. On Windows, the server defaults to SQL Server Express (`localhost\SQLEXPRESS`) using Windows Authentication. It creates `MetaFlowDB` and the `dbo.users`, `dbo.user_sessions`, and `dbo.login_history` tables on startup. The original SQLite account records are imported once, preserving account IDs, roles and password hashes. Sign in again after migration; sessions are issued by SQL Server. Passwords are salted and hashed with scrypt, sessions are stored as token hashes and expire after eight hours. The dashboard uses an HTTP-only, same-site cookie. No account secrets belong in Git.
 
 ### Test login and permissions through the API (PowerShell)
 
@@ -190,4 +190,48 @@ Invoke-RestMethod "$base/auth/logout" -Method Post -WebSession $session
 
 `POST /api/auth/signup` returns 201, `POST /api/auth/login` returns 200 on success or 401 for invalid credentials, and `GET /api/auth/me` returns the authenticated account without its password hash. `GET /api/admin/users` and `PATCH /api/admin/users/:id/role` (body `{"role":"admin"}` or `{"role":"user"}`) require administrator access. Without an account session or configured service token, protected APIs return 401; an authenticated regular user receives 403 on admin endpoints. Import the Postman collection for equivalent requests; keep its local cookie jar enabled. A configured bearer API token is a trusted administrator-level credential for external clients. Do not share it. The local demo binds to loopback.
 
-Run `npm run test:api` to verify signup, login, duplicate accounts, session revocation, permission enforcement, database persistence, dashboard automation and MCP integration.
+Run `npm run test:api` to verify signup, login, duplicate accounts, session revocation, permission enforcement, SQLite test database persistence, dashboard automation and MCP integration.
+
+
+### SQL Server Express account persistence and SSMS testing
+
+On Windows, run `npm.cmd run start` using the same Windows account you use to connect to SQLEXPRESS in SSMS. No database password is required. The API creates `MetaFlowDB` and the account tables when it starts. Metadata, customer/order demo data and automation run results continue to use SQLite. A successful signup or login creates a session and a row in `dbo.login_history`; `dbo.users.last_login_at` records the latest successful authentication. Logout removes the active session. Password and session values are hashed. Login history captures successful authentication, not failed password attempts.
+
+Optional configuration before startup:
+
+```powershell
+$env:METAFLOW_ACCOUNT_DB = 'sqlserver'
+$env:METAFLOW_SQLSERVER_INSTANCE = 'localhost\SQLEXPRESS'
+$env:METAFLOW_SQLSERVER_DATABASE = 'MetaFlowDB'
+npm.cmd run start
+```
+
+`METAFLOW_ACCOUNT_DB=sqlite` selects the portable account backend for environments without SQL Server, including the automated local regression suite. SQL Server is the Windows default; connection or migration failures stop startup rather than silently using a different database. The SQL bridge uses Windows PowerShell and parameterized ADO.NET commands. `sql/sqlserver/accounts-schema.sql` is the idempotent schema and one-time migration used by the API startup. The bridge is local to the server and is not exposed as a SQL execution endpoint.
+
+In SSMS, connect to `localhost\SQLEXPRESS` with Windows Authentication. Refresh **Databases**, expand `MetaFlowDB`, and run:
+
+```sql
+USE MetaFlowDB;
+SELECT id, name, email, role, created_at, last_login_at FROM dbo.users;
+SELECT id, name, email, role FROM dbo.users WHERE role = 'admin';
+SELECT h.id, u.email, h.event_type, h.role, h.login_at
+FROM dbo.login_history AS h JOIN dbo.users AS u ON u.id = h.user_id
+ORDER BY h.login_at DESC;
+SELECT u.email, s.created_at,
+       DATEADD(SECOND, CONVERT(int, s.expires_at / 1000), CONVERT(datetime2, '1970-01-01')) AS expires_at_utc
+FROM dbo.user_sessions AS s JOIN dbo.users AS u ON u.id = s.user_id;
+```
+
+The migration leaves legacy SQLite data available as a backup; the active SQL Server authentication database is authoritative. A previously registered administrator retains the role, so newly created accounts are regular users. Use the login and signup API requests in the Postman collection to create and verify records from SSMS.
+
+For an isolated real SQL Server regression, start a fresh test instance in a separate PowerShell terminal (use a new test database name each run):
+
+```powershell
+$env:METAFLOW_SQLSERVER_DATABASE = 'MetaFlowDB_TestSmoke'
+$env:METAFLOW_ACCOUNT_DB = 'sqlserver'
+$env:METAFLOW_DB_PATH = ':memory:'
+$env:METAFLOW_PORT = '4182'
+npm.cmd run start
+```
+
+From another terminal, run `powershell.exe -NoProfile -File tests/sqlserver/accounts.ps1 -Database MetaFlowDB_TestSmoke`. This checks API signup, duplicate registration, login, logout, role enforcement and SQL Server data. The script requires an empty isolated test database; it does not change the real MetaFlowDB.
