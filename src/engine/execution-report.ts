@@ -19,6 +19,7 @@ export interface ExecutionReport {
     error?: string;
     screenshot?: string;
     trace?: string;
+    database?: string;
 }
 
 export class ExecutionFailure extends Error {

@@ -1,7 +1,8 @@
 export const websites = [
     { id: "local", name: "MetaFlow local demo", host: null },
     { id: "toolshop", name: "Toolshop", host: "practicesoftwaretesting.com" },
-    { id: "automation-exercise", name: "Automation Exercise", host: "www.automationexercise.com" }
+    { id: "automation-exercise", name: "Automation Exercise", host: "www.automationexercise.com" },
+    { id: "sqlserver", name: "MetaFlow SQL Server DB Testing", host: null }
 ] as const;
 export type Website = typeof websites[number]["id"];
 export function isWebsite(value: unknown): value is Website {

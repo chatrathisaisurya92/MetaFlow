@@ -60,3 +60,30 @@ test("AI catalog requests stay scoped to the named public website", async () => 
     expect(reply.message).toContain("TS002");
     expect(reply.message).not.toContain("AE001");
 });
+
+test("AI scopes SQL Server authentication prompts to the intended database scenarios", async () => {
+    class SqlCatalogModel extends OllamaModel {
+        constructor(private readonly ids: string[], private readonly action: "list" | "clarify") { super("test-model"); }
+        override async chat(_system: string, input: string): Promise<string> {
+            const { website, scenarios } = JSON.parse(input);
+            expect(website).toBe("sqlserver");
+            expect(scenarios.map((row: { scenarioId: string }) => row.scenarioId)).toEqual(this.ids);
+            return JSON.stringify({ action: this.action, scenarioId: "", message: "SQL Server scenario verified" });
+        }
+    }
+    for (const [prompt, ids] of [
+        ["Run SQL Server signup and verify details", ["DB001"]],
+        ["Test SQL Server login and session persistence", ["DB002"]],
+        ["Run SQL Server admin access and verify the role", ["DB003"]],
+        ["Run SQL Server signup login and admin access", ["DB001", "DB002", "DB003"]]
+    ] as const) {
+        const assistant = new AutomationAssistant("http://127.0.0.1:4181", "test-token", new SqlCatalogModel([...ids], "clarify"));
+        const reply = await assistant.respond({ prompt, website: "local", browserMode: "headless" });
+        expect(reply.website).toBe("sqlserver");
+        expect(reply.tool).toBe("none");
+    }
+    const assistant = new AutomationAssistant("http://127.0.0.1:4181", "test-token", new SqlCatalogModel(["DB001", "DB002", "DB003"], "list"));
+    const reply = await assistant.respond({ prompt: "List SQL Server scenarios", browserMode: "headless" });
+    expect(reply.tool).toBe("list_scenarios");
+    expect(reply.message).toContain("DB003");
+});

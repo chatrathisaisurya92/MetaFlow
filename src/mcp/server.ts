@@ -24,10 +24,10 @@ async function result(work: () => Promise<unknown>) {
     }
 }
 
-const websiteSchema = z.enum(["local", "toolshop", "automation-exercise"]);
+const websiteSchema = z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]);
 server.registerTool("list_scenarios", { description: "List available automation scenarios, optionally for a website", inputSchema: { website: websiteSchema.optional() } }, args => result(() => request("/scenarios" + (args.website ? "?website=" + args.website : ""))));
 server.registerTool("start_run", {
-    description: "Queue a quick scenario or full regression in the local MetaFlow workspace",
+    description: "Queue a quick scenario or full regression, including isolated SQL Server authentication and database verification",
     inputSchema: { mode: z.enum(["quick", "full"]), scenarioId: z.string().optional(), browserMode: z.enum(["headless", "headed"]).optional(), website: websiteSchema.optional() }
 }, args => result(() => request("/runs", "POST", args)));
 server.registerTool("list_runs", { description: "List previous run IDs, statuses and scenarios" }, () => result(async () => {

@@ -12,7 +12,8 @@ import { RunStore } from "./run-store.js";
 import { RunService } from "./run-service.js";
 import { AutomationAssistant } from "../ai/assistant.js";
 import { z } from "zod";
-import { isWebsite, websites } from "../engine/websites.js";
+import { sqlServerScenarios } from "../engine/sqlserver-scenarios.js";
+import { isWebsite, websites, type Website } from "../engine/websites.js";
 
 async function main() {
     const port = Number(process.env.METAFLOW_PORT ?? 4180);
@@ -44,14 +45,15 @@ async function main() {
         throw Error("METAFLOW_ACCOUNT_DB must be sqlserver or sqlite");
     }
     accountRoutes(app, accounts, automationToken, businessToken, token);
+    const listScenarios = (website?: Website) => [...catalog.list(website), ...(!website || website === "sqlserver" ? sqlServerScenarios : [])];
     app.get("/api/websites", (_req, res) => res.json(websites));
     app.get("/api/scenarios", (req, res) => {
         const website = req.query.website;
         if (website !== undefined && !isWebsite(website)) { res.status(400).json({ error: "Unknown website" }); return; }
-        res.json(catalog.list(website));
+        res.json(listScenarios(website));
     });
     app.post("/api/assistant", async (req, res) => {
-        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), website: z.enum(["local", "toolshop", "automation-exercise"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional() }).safeParse(req.body);
+        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), website: z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional() }).safeParse(req.body);
         if (!input.success) { res.status(400).json({ error: "Enter a valid prompt and browser mode" }); return; }
         res.json(await assistant.respond(input.data));
     });
@@ -65,7 +67,7 @@ async function main() {
         const { mode, scenarioId, browserMode = "headless", website = "local" } = req.body ?? {};
         if (!isWebsite(website)) { res.status(400).json({ error: "Unknown website" }); return; }
         if (browserMode !== "headless" && browserMode !== "headed") { res.status(400).json({ error: "Select headless or headed browser mode" }); return; }
-        const available = catalog.list(website).map(row => row.scenarioId);
+        const available = listScenarios(website).map(row => row.scenarioId);
         const ids = mode === "full" ? available : mode === "quick" ? [typeof scenarioId === "string" ? scenarioId : available[0]] : [];
         if (ids.some(id => !available.includes(id))) { res.status(400).json({ error: "Scenario does not belong to the selected website" }); return; }
         if (!ids.length) { res.status(400).json({ error: "Select quick or full mode" }); return; }

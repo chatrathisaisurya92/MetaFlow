@@ -8,6 +8,8 @@ import { ActionExecutor } from "../engine/action-executor.js";
 import { LocatorResolver } from "../engine/locator-resolver.js";
 import { RunStore, type Run, type BrowserMode } from "./run-store.js";
 import { websiteForUrl } from "../engine/websites.js";
+import { isSqlServerScenario } from "../engine/sqlserver-scenarios.js";
+import { runSqlServerScenario } from "../engine/sqlserver-scenario-runner.js";
 import { runApiScenario } from "../engine/api-scenario-runner.js";
 
 export class RunService {
@@ -17,9 +19,9 @@ export class RunService {
 
     submit(ids: string[], previousId?: string, browserMode: BrowserMode = "headless"): Run {
         const scenarios = [...new Set(ids.flatMap(id => id === "TC020" ? ["TC018", id] : [id]))];
-        const sites = new Set(scenarios.map(id => websiteForUrl(this.metadata.get(id).screen.url)));
+        const sites = new Set(scenarios.map(id => isSqlServerScenario(id) ? "sqlserver" as const : websiteForUrl(this.metadata.get(id).screen.url)));
         if (sites.size !== 1) throw new Error("Select scenarios for one website per run");
-        const run = this.runs.create(scenarios, previousId, browserMode, [...sites][0]);
+        const run = this.runs.create(scenarios, previousId, sites.has("sqlserver") ? "headless" : browserMode, [...sites][0]);
         this.queue = this.queue.then(() => this.execute(run)).catch(error => console.error("Run queue error", error));
         return run;
     }
@@ -44,7 +46,16 @@ export class RunService {
         };
         try {
             await mkdir(directory, { recursive: true });
-            if (run.scenarios.every(id => this.metadata.get(id).scenario.apiChecks)) {
+            if (run.website === "sqlserver") {
+                for (const id of run.scenarios) {
+                    try { run.reports.push(await runSqlServerScenario(run.id, id)); }
+                    catch (error) {
+                        if (error instanceof ExecutionFailure) run.reports.push(error.report);
+                        else throw error;
+                    }
+                    this.runs.save(run);
+                }
+            } else if (run.scenarios.every(id => this.metadata.get(id).scenario.apiChecks)) {
                 for (const id of run.scenarios) await executeStage(id);
             } else {
                 const browser = await chromium.launch({ headless: run.browserMode !== "headed", slowMo: run.browserMode === "headed" ? 350 : 0 });
