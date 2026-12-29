@@ -88,3 +88,28 @@ test("AI scopes SQL Server authentication prompts to the intended database scena
     expect(reply.tool).toBe("list_scenarios");
     expect(reply.message).toContain("DB003");
 });
+
+test("AI assistant sends its own headed and headless selections", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Quick Test", exact: true }).click();
+    await page.getByLabel("Website", { exact: true }).selectOption("sqlserver");
+    await expect(page.getByLabel("Browser mode", { exact: true })).toBeDisabled();
+    const assistantMode = page.getByLabel("AI browser mode", { exact: true });
+    await expect(assistantMode).toBeEnabled();
+    await expect(assistantMode).toHaveValue("headless");
+    const modes: string[] = [];
+    await page.route("**/api/assistant", async route => {
+        const body = route.request().postDataJSON();
+        modes.push(body.browserMode);
+        await route.fulfill({ json: { model: "test-model", tool: "start_run", website: "toolshop", message: "Run queued: TS005. Browser mode: " + body.browserMode } });
+    });
+    await page.getByLabel("Tell MetaFlow what to do").fill("Run Toolshop checkout");
+    await assistantMode.selectOption("headed");
+    await page.getByRole("button", { name: "Ask assistant" }).click();
+    await expect(page.locator("#ai-result")).toContainText("headed");
+    await expect(page.getByLabel("Browser mode", { exact: true })).toHaveValue("headless");
+    await assistantMode.selectOption("headless");
+    await page.getByRole("button", { name: "Ask assistant" }).click();
+    await expect(page.locator("#ai-result")).toContainText("headless");
+    expect(modes).toEqual(["headed", "headless"]);
+});

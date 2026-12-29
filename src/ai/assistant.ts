@@ -114,7 +114,7 @@ export class AutomationAssistant {
             if (plan.action === "quick" || plan.action === "full") {
                 if (plan.action === "quick" && !candidates.some(row => row.scenarioId === plan.scenarioId)) return reply("Please choose a known scenario from the catalog.", "none");
                 const run = await call<Run>("start_run", { mode: plan.action, ...(plan.action === "quick" ? { scenarioId: plan.scenarioId } : {}), browserMode: input.browserMode, website });
-                return reply("Run queued: " + run.scenarios.join(", ") + (website === "sqlserver" ? ". SQL Server API and database verification; see the isolated database names and evidence in run details." : ". Browser mode: " + (run.browserMode ?? "headless") + ". Follow the execution history for results."), "start_run", run.id);
+                return reply("Run queued: " + run.scenarios.join(", ") + (website === "sqlserver" ? ". SQL Server API and database verification; see the isolated database names and evidence in run details." : input.browserMode === "headed" && run.browserMode === "headless" ? ". This API-only scenario executes without a browser. Follow the execution history for results." : ". Browser mode: " + (run.browserMode ?? "headless") + ". Follow the execution history for results."), "start_run", run.id);
             }
             const summaries = input.runId ? [] : (await call<Array<{ id: string; status: string; website: Website }>>("list_runs")).filter(run => run.website === website);
             const chosen = input.runId ?? summaries.find(run => run.status === "failed")?.id ?? summaries.find(run => run.status === "passed")?.id;

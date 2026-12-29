@@ -351,7 +351,7 @@ async function askAssistant(analyzeOnly){
     const user=account;
     $('ai-send').disabled=$('ai-analyze').disabled=true;$('ai-status').textContent='Thinking with the local LLM and MCP tools…';$('ai-result').hidden=true;
     try{
-        const result=await api('/assistant','POST',{prompt,browserMode:$('browser-mode').value,website:$('website').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly});
+        const result=await api('/assistant','POST',{prompt,browserMode:$('ai-browser-mode').value,website:$('website').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly});
         if(account!==user)return;
         $('ai-status').textContent=result.model+' · MCP: '+result.tool;$('ai-result').textContent=result.message;$('ai-result').hidden=false;
         if(result.website&&result.website!==$('website').value&&!analyzeOnly){$('website').value=result.website;loadScenarios();}

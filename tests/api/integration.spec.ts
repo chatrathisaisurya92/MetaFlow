@@ -44,8 +44,8 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await page.getByLabel("Website").selectOption("local");
     await expect(page.locator("#scenario option")).toHaveCount(3);
     expect((await request.post("/api/runs", {data:{mode:"quick",website:"local",scenarioId:"TS001"}})).status()).toBe(400);
-    await expect(page.getByLabel("Browser mode")).toHaveValue("headless");
-    await expect(page.getByLabel("Browser mode").locator("option")).toHaveCount(2);
+    await expect(page.getByLabel("Browser mode", { exact: true })).toHaveValue("headless");
+    await expect(page.getByLabel("Browser mode", { exact: true }).locator("option")).toHaveCount(2);
     expect((await request.post("/api/runs", { data: { mode: "quick", browserMode: "invalid" } })).status()).toBe(400);
     await page.getByRole("button",{name:"Quick run"}).click();
     await expect.poll(async()=>{const runs=await (await request.get("/api/runs")).json();return runs[0]?.status},{timeout:60000}).toBe("passed");
@@ -87,7 +87,7 @@ test("Dashboard analytics, module navigation and exports use the run history", a
     await page.getByRole("button", { name: "Configure", exact: true }).click();
     await expect(page.getByLabel("Website")).toHaveValue("sqlserver");
     await expect(page.getByLabel("Scenario", { exact: true })).toHaveValue("DB002");
-    await expect(page.getByLabel("Browser mode")).toBeDisabled();
+    await expect(page.getByLabel("Browser mode", { exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Test Results", exact: true }).click();
     await page.getByLabel("Status", { exact: true }).selectOption("failed");
     await expect(page.locator("#history tr")).toHaveCount(1);

@@ -21,7 +21,8 @@ export class RunService {
         const scenarios = [...new Set(ids.flatMap(id => id === "TC020" ? ["TC018", id] : [id]))];
         const sites = new Set(scenarios.map(id => isSqlServerScenario(id) ? "sqlserver" as const : websiteForUrl(this.metadata.get(id).screen.url)));
         if (sites.size !== 1) throw new Error("Select scenarios for one website per run");
-        const run = this.runs.create(scenarios, previousId, sites.has("sqlserver") ? "headless" : browserMode, [...sites][0]);
+        const apiOnly = sites.has("sqlserver") || scenarios.every(id => this.metadata.get(id).scenario.apiChecks);
+        const run = this.runs.create(scenarios, previousId, apiOnly ? "headless" : browserMode, [...sites][0]);
         this.queue = this.queue.then(() => this.execute(run)).catch(error => console.error("Run queue error", error));
         return run;
     }

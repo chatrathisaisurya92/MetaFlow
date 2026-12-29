@@ -737,6 +737,17 @@ td button {
   min-height:105px;
   margin:8px 0 12px
 }
+.assistant-mode {
+  max-width: 530px;
+  margin: 0 0 18px;
+}
+.assistant-mode select {
+  max-width: 300px;
+  margin-top: 6px;
+}
+.assistant-mode .hint {
+  margin-top: 7px;
+}
 .assistant-card pre {
   white-space:pre-wrap;
   overflow-wrap:anywhere;
