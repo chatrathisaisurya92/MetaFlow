@@ -12,6 +12,7 @@ export interface Run {
     website?: Website;
     status: "queued" | "running" | "passed" | "failed";
     createdAt: string;
+    startedAt?: string;
     finishedAt?: string;
     reports: ExecutionReport[];
     error?: string;

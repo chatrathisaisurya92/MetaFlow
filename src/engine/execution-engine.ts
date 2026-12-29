@@ -40,7 +40,26 @@ export class ExecutionEngine {
         let currentStep = `${scenario.id} | Navigate to ${screen.screenId}`;
 
         try {
-            await page.goto(screen.url);
+            const navigationStarted = Date.now();
+            try {
+                const response = await page.goto(screen.url);
+                report.navigation = { durationMs: Date.now() - navigationStarted, httpStatus: response?.status() };
+                // Navigation timing is optional for older browsers and interrupted pages.
+                try {
+                    const timings = await page.evaluate(() => {
+                        const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+                        return entry ? {
+                            responseStartMs: Math.round(entry.responseStart),
+                            domContentLoadedMs: Math.round(entry.domContentLoadedEventEnd),
+                            loadMs: Math.round(entry.loadEventEnd || entry.loadEventStart)
+                        } : undefined;
+                    });
+                    if (timings) Object.assign(report.navigation, timings);
+                } catch { /* A timing lookup must not alter the test outcome. */ }
+            } catch (error) {
+                report.navigation = { durationMs: Date.now() - navigationStarted };
+                throw error;
+            }
             for (const [index, step] of scenario.steps.entries()) {
                 currentStep = `${scenario.id} | Step ${index + 1} | ${step.action} | ${step.field}`;
                 const stepStarted = Date.now();

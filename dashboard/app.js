@@ -3,6 +3,7 @@ const pages = { dashboard: 'Dashboard', quick: 'Quick Test', assistant: 'AI Assi
 const statusColors = { passed: '#16855f', failed: '#c7444c', running: '#315cdb', queued: '#d39b3a' };
 let account;
 let selected;
+let reportRunId;
 let activePage = 'dashboard';
 let sites = [];
 let catalog = [];
@@ -136,6 +137,7 @@ function fillTargets() {
         if ([...select.options].some(option=>option.value === previous)) select.value=previous;
     }
     loadScenarios();
+    fillReportScenarios();
     updateAiBrowserMode();
 }
 function loadScenarios() {
@@ -331,28 +333,166 @@ function renderDetails(){
     }
 }
 
-function reportRows(){return filteredRuns($('report-period').value,$('report-target').value);}
+function fillReportScenarios(){
+    const select=$('report-scenario'),previous=select.value,target=$('report-target').value||'all';
+    select.replaceChildren(new Option('All scenarios','all'));
+    for(const item of catalog.filter(row=>target==='all'||row.website===target))select.append(new Option(item.scenarioId+' · '+item.name,item.scenarioId));
+    if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function reportRows(){
+    const status=$('report-status').value,scenario=$('report-scenario').value;
+    return filteredRuns($('report-period').value,$('report-target').value).filter(run=>(status==='all'||run.status===status)&&(scenario==='all'||run.scenarios.includes(scenario)));
+}
+function reportThreshold(){return Number($('report-threshold').value);}
+function reportScenario(){return $('report-scenario').value||'all';}
+function timing(value){return ReportAnalytics.timing(value);}
+function metricCard(label,value,note){
+    const card=element('article','','metric-card');card.append(element('div',label,'metric-title'),element('strong',String(value)),element('small',note));return card;
+}
+function reportRunCell(run,scenario){const cell=element('td');cell.append(element('div',run.id.slice(0,8),'table-main'),element('span',scenario||siteName(run.website),'table-sub'));return cell;}
+function evidenceCell(message){
+    const cell=element('td');
+    if(message.length>220){const details=element('details');details.append(element('summary',message.slice(0,150)+'…'),element('pre',message,'diagnostic-evidence'));cell.append(details);}
+    else cell.append(element('div',message,'diagnostic-evidence'));
+    return cell;
+}
+function baselineText(row){return row.baseline.count>=3?`${timing(row.baseline.median)} (${row.baseline.count})`:'Insufficient history';}
+function observationText(row,threshold){return [row.duration>=threshold?'Above threshold':'',row.regression?`${(row.duration/row.baseline.median).toFixed(1)}× baseline`:''].filter(Boolean).join(' · ')||'Within threshold';}
+function slowNextCheck(row){
+    if(row.step.action==='SQL')return 'Inspect SQL query timing, execution plan and connection startup in SSMS. Separate PowerShell bridge overhead from database work.';
+    if(row.step.requests?.length)return 'Compare the recorded HTTP durations with the full step time. Check the endpoint and network, then validate server logs.';
+    if(row.run.browserMode==='headed')return 'Compare with the same headed-mode baseline. Inspect action waits and the trace; visible-mode delays are included.';
+    return 'Inspect the Playwright trace for locator waits, navigation, async UI state or retries. Compare the same scenario and mode.';
+}
+function renderTransportTiming(analytics){
+    const table=$('report-transport-timing');table.replaceChildren();
+    const measurements=[...analytics.requests.map(row=>({...row,type:'HTTP request'})),...analytics.navigation.map(row=>({...row,type:'Navigation'}))].sort((a,b)=>b.durationMs-a.durationMs).slice(0,12);
+    for(const item of measurements){
+        const row=element('tr'),http=item.type==='HTTP request';
+        const response=http?`HTTP ${item.status??'no response'} · expected ${item.expectedStatus??'—'}`:[item.httpStatus!==undefined?`HTTP ${item.httpStatus}`:'HTTP unavailable',ReportAnalytics.valid(item.responseStartMs)?`Response start ${timing(item.responseStartMs)}`:'',ReportAnalytics.valid(item.domContentLoadedMs)?`DOM ready ${timing(item.domContentLoadedMs)}`:''].filter(Boolean).join(' · ');
+        row.append(reportRunCell(item.run,item.report.scenarioId),element('td',http?item.method+' '+item.path:'Initial page navigation'),element('td',timing(item.durationMs),'table-main'),element('td',response),element('td',http?'Check endpoint response and server/network logs.':'Compare response start and DOM readiness; inspect the navigation trace.','diagnostic-next'),actionCell(button('Diagnose',()=>openReportRun(item.run.id),'text-button')));table.append(row);
+    }
+    if(!measurements.length)emptyRow(table,6,'No HTTP request or navigation timing has been recorded in this selection.');
+}
+function openReportRun(id){reportRunId=id;renderReportDetail();$('report-detail').scrollIntoView({behavior:'smooth',block:'start'});}
+function drawReportTiming(days){
+    const canvas=$('report-timing-chart'),width=canvas.clientWidth,height=canvas.clientHeight;
+    if(!width||!height)return;
+    const scale=window.devicePixelRatio||1;canvas.width=width*scale;canvas.height=height*scale;
+    const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+    const maximum=Math.max(1000,...days.map(day=>day.p95Scenario||0),...days.map(day=>day.avgScenario||0));
+    const topValue=Math.ceil(maximum/1000)*1000;
+    const left=58,right=15,top=14,bottom=34,plotWidth=width-left-right,plotHeight=height-top-bottom;
+    const x=index=>left+(days.length===1?plotWidth/2:index*plotWidth/Math.max(1,days.length-1));
+    const y=value=>top+plotHeight*(1-value/topValue);
+    ctx.font='11px Segoe UI, Arial';ctx.textBaseline='middle';
+    for(let i=0;i<=4;i++){const value=topValue*i/4;ctx.beginPath();ctx.moveTo(left,y(value));ctx.lineTo(width-right,y(value));ctx.strokeStyle='#e5eaf3';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#8490a5';ctx.textAlign='right';ctx.fillText((value/1000).toFixed(value%1000?1:0)+' s',left-8,y(value));}
+    const interval=Math.max(1,Math.ceil((days.length-1)/Math.max(1,Math.floor(plotWidth/70))));
+    days.forEach((day,index)=>{if(index%interval!==0&&index!==days.length-1)return;if(index!==0&&index!==days.length-1&&x(days.length-1)-x(index)<65)return;ctx.textAlign=index===0?'left':index===days.length-1?'right':'center';ctx.fillStyle='#8490a5';ctx.fillText(dayLabel(day.day),x(index),height-13);});
+    for(const [key,color] of [['avgScenario','#315cdb'],['p95Scenario','#d39b3a']]){
+        let previous=null;
+        days.forEach((day,index)=>{if(!ReportAnalytics.valid(day[key])){previous=null;return;}const point={x:x(index),y:y(day[key])};if(previous){ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(point.x,point.y);ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();}ctx.beginPath();ctx.arc(point.x,point.y,3.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();previous=point;});
+    }
+    const measured=days.filter(day=>ReportAnalytics.valid(day.avgScenario));
+    $('report-timing-empty').hidden=measured.length>0;
+    canvas.setAttribute('aria-label',measured.length?measured.map(day=>`${day.day}: average ${timing(day.avgScenario)}, P95 ${timing(day.p95Scenario)}`).join('; '):'No recorded scenario duration');
+    canvas.title=measured.map(day=>`${day.day}: average ${timing(day.avgScenario)}, P95 ${timing(day.p95Scenario)}`).join('\n');
+}
+function renderFailureBreakdown(failures){
+    const counts=new Map();for(const failure of failures)counts.set(failure.category,(counts.get(failure.category)||0)+1);
+    const breakdown=$('failure-breakdown');breakdown.replaceChildren();$('failure-total').textContent=failures.length;
+    for(const [category,count] of [...counts.entries()].sort((a,b)=>b[1]-a[1])){
+        const row=element('div','','target-row'),label=element('div','','target-label'),track=element('div','','target-track'),bar=element('span');
+        label.append(element('span',category),element('strong',`${count} · ${(count/failures.length*100).toFixed(0)}%`));bar.style.width=count/failures.length*100+'%';bar.style.background='#c7444c';track.append(bar);row.append(label,track);breakdown.append(row);
+    }
+    if(!failures.length)breakdown.append(element('p','No failed checks in this selection.','empty-cell'));
+}
 function renderReports(){
     const rows=reportRows(),summary=summarize(rows),period=$('report-period').selectedOptions[0]?.textContent||'All time';
-    $('report-date-label').textContent=`${period} · ${$('report-target').selectedOptions[0]?.textContent || 'All targets'}`;
-    const metrics=$('report-metrics');metrics.replaceChildren();
-    for(const [label,value] of [['Total runs',summary.total],['Pass rate',rateText(summary.rate)],['Passed',summary.passed],['Failed',summary.failed]]){
-        const card=element('article','','metric-card');card.append(element('div',label,'metric-title'),element('strong',String(value)));metrics.append(card);
+    const threshold=reportThreshold(),scenario=reportScenario(),baselines=ReportAnalytics.buildBaselines(runs);
+    const analytics=ReportAnalytics.collect(rows,runs,threshold,scenario,baselines);
+    $('report-date-label').textContent=`${period} · ${$('report-target').selectedOptions[0]?.textContent || 'All targets'} · ${$('report-status').selectedOptions[0]?.textContent || 'All statuses'} · ${scenario==='all'?'All scenarios':scenario} · Slow threshold ${timing(threshold)}`;
+    $('report-metrics').replaceChildren(
+        metricCard('Total runs',summary.total,`${summary.completed} completed · ${summary.running+summary.queued} in progress`),
+        metricCard('Run pass rate',rateText(summary.rate),`${summary.passed} passed · ${summary.failed} failed`),
+        metricCard('Failed checks',analytics.failures.length,'Recorded step or execution failures'),
+        metricCard('Average scenario time',timing(analytics.avgScenario),`P95: ${timing(analytics.p95Scenario)}`),
+        metricCard('Slow step observations',analytics.slowSteps.length,`Threshold ${timing(threshold)} · P95 step ${timing(analytics.p95Step)}`),
+        metricCard('Average HTTP request',timing(analytics.avgRequest),`${analytics.requests.length} recorded requests · P95 ${timing(analytics.p95Request)}`)
+    );
+    renderFailureBreakdown(analytics.failures);
+    const targets=$('report-target-health');targets.replaceChildren();
+    for(const site of sites.filter(site=>$('report-target').value==='all'||site.id===$('report-target').value)){
+        const data=ReportAnalytics.collect(rows.filter(run=>(run.website||'local')===site.id),runs,threshold,scenario,baselines);
+        const completed=data.scenarios.length,passed=data.scenarios.filter(entry=>entry.report.status==='passed').length;
+        const row=element('tr');for(const value of [site.name,completed,rateText(completed?passed/completed*100:null),timing(data.avgScenario),timing(data.p95Scenario),data.slowSteps.length,data.failures.length])row.append(element('td',String(value)));targets.append(row);
     }
+    if(!targets.children.length)emptyRow(targets,7,'No targets available.');
+    const failures=$('report-failures');failures.replaceChildren();$('report-failure-count').textContent=analytics.failures.length;
+    for(const failure of analytics.failures){const row=element('tr');row.append(reportRunCell(failure.run,failure.report?.scenarioId),element('td',failure.category),element('td',failure.step?failure.step.action+' · '+failure.step.field:'Scenario / run setup'),evidenceCell(failure.message),element('td',failure.next,'diagnostic-next'),actionCell(button('Diagnose',()=>openReportRun(failure.run.id),'text-button')));failures.append(row);}
+    if(!analytics.failures.length)emptyRow(failures,6,'No failure evidence for the selected period and filters.');
+    const slow=$('report-slow-steps');slow.replaceChildren();$('slow-count').textContent=analytics.slowSteps.length;
+    const ranking=[...analytics.slowSteps].sort((a,b)=>b.duration-a.duration);
+    for(const step of ranking){const row=element('tr'),observation=element('td');observation.append(element('span',observationText(step,threshold),'observation-tag'));row.append(reportRunCell(step.run,step.report.scenarioId),element('td',step.step.action+' · '+step.step.field),element('td',timing(step.duration),'table-main'),element('td',baselineText(step)),observation,element('td',slowNextCheck(step),'diagnostic-next'),actionCell(button('Diagnose',()=>openReportRun(step.run.id),'text-button')));slow.append(row);}
+    if(!ranking.length)emptyRow(slow,7,'No measured steps exceed the threshold or comparable historical baseline.');
+    renderTransportTiming(analytics);
     const daily=$('daily-report');daily.replaceChildren();
-    for(const day of dailyGroups(rows,$('report-period').value,false)){
-        const row=element('tr');for(const value of [day.day,day.total,day.passed,day.failed,day.running+day.queued,rateText(day.rate)])row.append(element('td',String(value)));daily.append(row);
-    }
-    if(!rows.length)emptyRow(daily,6,'No execution data for this period.');
+    const days=dailyGroups(rows,$('report-period').value,false).map(day=>{const data=ReportAnalytics.collect(rows.filter(run=>runDay(run)===day.day),runs,threshold,scenario,baselines);return {...day,avgScenario:data.avgScenario,p95Scenario:data.p95Scenario};});
+    for(const day of days){const row=element('tr');for(const value of [day.day,day.total,day.passed,day.failed,day.running+day.queued,rateText(day.rate),timing(day.avgScenario),timing(day.p95Scenario)])row.append(element('td',String(value)));daily.append(row);}
+    if(!rows.length)emptyRow(daily,8,'No execution data for this period.');
+    const dayMap=new Map(days.map(day=>[day.day,day]));
+    drawReportTiming(dailyGroups(rows,$('report-period').value,true).map(day=>dayMap.get(day.day)||{...day,avgScenario:null,p95Scenario:null}));
     const table=$('reports-table');table.replaceChildren();
-    for(const run of rows){const row=element('tr'),cell=element('td');cell.append(element('div',run.id.slice(0,8),'table-main'),element('span',run.scenarios.join(', '),'table-sub'));row.append(cell,element('td',siteName(run.website)),statusCell(run.status),element('td',duration(run)),actionCell(button('View',()=>openRun(run.id),'text-button'),button('JSON',()=>downloadRun(run))));table.append(row);}
-    if(!rows.length)emptyRow(table,5,'No runs available to report.');
+    for(const run of rows){const data=ReportAnalytics.collect([run],runs,threshold,scenario,baselines),row=element('tr');row.append(reportRunCell(run,run.scenarios.join(', ')),element('td',siteName(run.website)),statusCell(run.status),element('td',timing(ReportAnalytics.elapsed(run.createdAt,run.startedAt))),element('td',duration(run)),element('td',String(data.failures.length)),element('td',String(data.slowSteps.length)),actionCell(button('Diagnose',()=>openReportRun(run.id),'text-button'),button('JSON',()=>downloadRun(run))));table.append(row);}
+    if(!rows.length)emptyRow(table,8,'No runs available to report.');
+    renderReportDetail();
 }
-function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"';}
+function renderReportDetail(){
+    const panel=$('report-detail'),run=reportRows().find(row=>row.id===reportRunId);panel.hidden=!run;panel.replaceChildren();if(!run)return;
+    const threshold=reportThreshold(),analytics=ReportAnalytics.collect([run],runs,threshold);
+    const header=element('div','','detail-top'),title=element('div');title.append(element('h2','Run diagnosis · '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL':run.browserMode||'headless'}`));header.append(title,statusBadge(run.status));panel.append(header);
+    const actions=element('div','','detail-actions');actions.append(button('Open test results',()=>openRun(run.id)),button('Download JSON',()=>downloadRun(run)));
+    if(['passed','failed'].includes(run.status))actions.append(button('Analyze with AI',()=>openAssistantAnalysis(run,'Analyze this run for developers. Identify failures, measured slow steps, HTTP or navigation timings, SQL evidence and next checks. Distinguish observations from possible causes.'),'primary'));
+    if(run.trace)actions.append(button('Download trace',()=>artifact(run,run.trace).catch(notify)));panel.append(actions);
+    const metrics=element('div','','report-grid diagnostic-metrics');metrics.append(metricCard('Queue wait',timing(ReportAnalytics.elapsed(run.createdAt,run.startedAt)),'Time before execution began'),metricCard('Execution elapsed',timing(ReportAnalytics.elapsed(run.startedAt,run.finishedAt)),'Measured server run time'),metricCard('P95 measured step',timing(analytics.p95Step),`${analytics.steps.length} measured steps`));panel.append(metrics);
+    if(run.error)panel.append(element('p',run.error,'error'));
+    for(const report of run.reports){
+        const section=element('div','','scenario-report'),heading=element('h3');heading.append(element('span',report.scenarioId+' · '+timing(report.durationMs)),statusBadge(report.status));section.append(heading);
+        if(report.database)section.append(element('p','SQL Server database (SSMS): '+report.database,'database-name'));
+        if(report.navigation){const nav=report.navigation;section.append(element('p',[`Navigation: ${timing(nav.durationMs)}`,nav.httpStatus!==undefined?`HTTP ${nav.httpStatus}`:'',ReportAnalytics.valid(nav.responseStartMs)?`Response start ${timing(nav.responseStartMs)}`:'',ReportAnalytics.valid(nav.domContentLoadedMs)?`DOM ready ${timing(nav.domContentLoadedMs)}`:'',ReportAnalytics.valid(nav.loadMs)?`Load event ${timing(nav.loadMs)}`:''].filter(Boolean).join(' · '),'info'));}
+        if(report.error)section.append(element('p',report.error,'error'));
+        for(const failure of analytics.failures.filter(item=>item.report===report&&!item.step)){section.append(element('p',failure.category+': '+failure.next,'info'));}
+        for(const step of report.steps){
+            const row=element('div','','step'),description=element('div','','step-info'),result=element('div');
+            description.append(element('strong',step.action+' · '+step.field));if(step.message)description.append(element('p',step.message));
+            const failed=analytics.failures.find(item=>item.report===report&&item.step===step);if(failed)description.append(element('p',failed.category+' — '+failed.next,'error'));
+            const speed=analytics.steps.find(item=>item.report===report&&item.step===step);if(speed?.slow)description.append(element('span',observationText(speed,threshold)+' · Median '+baselineText(speed),'observation-tag'));
+            for(const request of step.requests||[])description.append(element('p',`${request.method} ${request.path} · HTTP ${request.status??'no response'} (expected ${request.expectedStatus??'—'}) · ${timing(request.durationMs)}`,'request-line'));
+            result.append(statusBadge(step.status),element('p',timing(step.durationMs),'step-duration'));row.append(element('span',String(step.index),'step-num'),description,result);section.append(row);
+        }
+        const artifacts=element('div','','detail-actions');if(report.trace&&report.trace!==run.trace)artifacts.append(button('Download scenario trace',()=>artifact(run,report.trace).catch(notify)));if(report.screenshot)artifacts.append(button('Failure screenshot',()=>artifact(run,report.screenshot.split(/[\\/]/).pop()).catch(notify)));if(artifacts.children.length)section.append(artifacts);panel.append(section);
+    }
+    if(!run.reports.length)panel.append(element('p','No scenario report recorded for this run. Inspect the run error or wait for execution to finish.'));
+    panel.append(element('p','Historical records show the timings they collected. New executions also record browser navigation, individual HTTP requests and queue time. Automation timing can include wait conditions, local bridge overhead and headed-mode delay.','hint'));
+}
+function csvCell(value){const text=String(value??'');return '"'+(/^[=+\-@\t\r]/.test(text)?"'"+text:text).replace(/"/g,'""')+'"';}
+function csvDownload(records,name){download(new Blob(['\uFEFF'+records.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),name+'-'+dateKey(new Date())+'.csv');}
 function exportCsv(){
-    const records=[['Run ID','Target','Scenarios','Status','Created','Finished','Elapsed seconds','Passed scenarios','Failed scenarios','SQL Server databases']];
-    for(const run of reportRows())records.push([run.id,siteName(run.website),run.scenarios.join('; '),run.status,run.createdAt,run.finishedAt,run.finishedAt?Math.max(0,Math.round((Date.parse(run.finishedAt)-Date.parse(run.createdAt))/1000)):'',run.reports.filter(report=>report.status==='passed').length,run.reports.filter(report=>report.status==='failed').length,run.reports.map(report=>report.database).filter(Boolean).join('; ')]);
-    download(new Blob(['\uFEFF'+records.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),`metaflow-execution-report-${dateKey(new Date())}.csv`);
+    const records=[['Run ID','Target','Scenarios','Status','Created','Started','Finished','Elapsed ms','Queue wait ms','Avg scenario ms','P95 scenario ms','Passed scenarios','Failed scenarios','Failed checks','Slow steps','P95 HTTP ms','SQL Server databases']];
+    const baselines=ReportAnalytics.buildBaselines(runs);
+    for(const run of reportRows()){const data=ReportAnalytics.collect([run],runs,reportThreshold(),reportScenario(),baselines);records.push([run.id,siteName(run.website),run.scenarios.join('; '),run.status,run.createdAt,run.startedAt,run.finishedAt,ReportAnalytics.elapsed(run.createdAt,run.finishedAt),ReportAnalytics.elapsed(run.createdAt,run.startedAt),data.avgScenario,data.p95Scenario,data.scenarios.filter(row=>row.report.status==='passed').length,data.scenarios.filter(row=>row.report.status==='failed').length,data.failures.length,data.slowSteps.length,data.p95Request,run.reports.map(report=>report.database).filter(Boolean).join('; ')]);}
+    csvDownload(records,'metaflow-execution-report');
+}
+function exportStepCsv(){
+    const records=[['Run ID','Target','Scenario','Scenario status','Browser mode','Step','Action','Field','Status','Duration ms','Historical median ms','Historical sample count','Speed observation','Failure category','Actual message','Developer next check','HTTP requests','SQL database']];
+    const rows=reportRows(),data=ReportAnalytics.collect(rows,runs,reportThreshold(),reportScenario());
+    for(const run of rows)for(const report of run.reports.filter(row=>reportScenario()==='all'||row.scenarioId===reportScenario()))for(const step of report.steps){const speed=data.steps.find(item=>item.run===run&&item.report===report&&item.step===step),failure=data.failures.find(item=>item.run===run&&item.report===report&&item.step===step);records.push([run.id,siteName(run.website),report.scenarioId,report.status,run.browserMode,step.index,step.action,step.field,step.status,step.durationMs,speed?.baseline.count>=3?speed.baseline.median:'',speed?.baseline.count,speed?observationText(speed,reportThreshold()):'',failure?.category,step.message,failure?.next,(step.requests||[]).map(request=>`${request.method} ${request.path} HTTP ${request.status??'no response'} expected ${request.expectedStatus??'—'} ${request.durationMs}ms`).join('; '),report.database]);}
+    for(const entry of data.navigation){
+        const {run,report}=entry;
+        records.push([run.id,siteName(run.website),report.scenarioId,report.status,run.browserMode,'','navigate','Initial page','recorded',entry.durationMs,'','','','','Browser navigation timing','','HTTP '+(entry.httpStatus??'unavailable')+'; response start '+timing(entry.responseStartMs)+'; DOM ready '+timing(entry.domContentLoadedMs)+'; load '+timing(entry.loadMs),report.database]);
+    }
+    for(const failure of data.failures.filter(item=>!item.step))records.push([failure.run.id,siteName(failure.run.website),failure.report?.scenarioId,failure.report?.status||failure.run.status,failure.run.browserMode,'','setup / navigation','','failed','','','','',failure.category,failure.message,failure.next,'',failure.report?.database]);
+    csvDownload(records,'metaflow-step-evidence');
 }
 async function rerun(id){try{const next=await api('/runs/'+id+'/rerun','POST');selected=next.id;await refresh();setPage('results');}catch(error){notify(error);}}
 async function submit(mode){
@@ -430,10 +570,10 @@ function renderAssistantSummary(){
     block.append(info,button('View result',()=>openRun(run.id)));
     summary.append(block);
 }
-function openAssistantAnalysis(run){
+function openAssistantAnalysis(run,prompt='Analyze this run and explain any failed checks'){
     selected=run.id;selectedSkill=undefined;
     $('ai-target').value=run.website||'local';
-    $('ai-prompt').value='Analyze this run and explain any failed checks';
+    $('ai-prompt').value=prompt;
     setPage('assistant');updateAiBrowserMode();askAssistant(true);
 }
 async function askAssistant(analyzeOnly, direct=false){
@@ -469,7 +609,7 @@ async function askAssistant(analyzeOnly, direct=false){
 }
 
 function showLogin(){
-    account=undefined;selected=undefined;selectedSkill=undefined;sites=[];catalog=[];runs=[];assistantBusy=false;assistantRequestId++;
+    account=undefined;selected=undefined;reportRunId=undefined;selectedSkill=undefined;sites=[];catalog=[];runs=[];assistantBusy=false;assistantRequestId++;
     $('ai-send').disabled=$('ai-analyze').disabled=false;
     $('workspace').hidden=true;$('auth-panel').hidden=false;$('admin-nav').hidden=true;$('users').replaceChildren();
     $('ai-result').hidden=true;$('ai-result').textContent='';$('ai-prompt').value='';$('ai-status').textContent='';$('notice').textContent='';$('auth-password').value='';notify('');
@@ -501,17 +641,18 @@ for(const link of document.querySelectorAll('[data-go]'))link.onclick=()=>setPag
 for(const input of ['dashboard-period','dashboard-target'])$(input).onchange=renderDashboard;
 for(const input of ['case-search','case-target'])$(input).oninput=renderCases;
 for(const input of ['result-search','result-target','result-status'])$(input).oninput=renderResults;
-for(const input of ['report-period','report-target'])$(input).onchange=renderReports;
+for(const input of ['report-period','report-status','report-scenario','report-threshold'])$(input).onchange=renderReports;
+$('report-target').onchange=()=>{fillReportScenarios();renderReports();};
 for(const id of ['skill-search','skill-target','skill-type'])$(id).oninput=renderSkills;
 $('ai-prompt').oninput=()=>{if(selectedSkill&&$('ai-prompt').value!==selectedSkill.prompt){selectedSkill=undefined;renderSkills();}updateAiBrowserMode();};
 $('ai-target').onchange=()=>{if(selectedSkill&&selectedSkill.website!==$('ai-target').value){selectedSkill=undefined;renderSkills();}updateAiBrowserMode();};
 $('ai-browser-mode').onchange=()=>{preferredAiMode=$('ai-browser-mode').value;};
 $('run-form').onsubmit=event=>{event.preventDefault();submit('quick');};$('full').onclick=()=>submit('full');$('website').onchange=loadScenarios;$('scenario').onchange=updateManualBrowserMode;$('browser-mode').onchange=()=>{preferredManualMode=$('browser-mode').value;};
 $('ai-send').onclick=()=>askAssistant(false);$('ai-run-skill').onclick=()=>askAssistant(false,true);$('ai-analyze').onclick=()=>askAssistant(true);$('refresh').onclick=refreshDashboard;$('refresh-results').onclick=refresh;$('refresh-users').onclick=loadUsers;
-$('export-csv').onclick=exportCsv;$('print-report').onclick=()=>window.print();
+$('export-csv').onclick=exportCsv;$('export-steps').onclick=exportStepCsv;$('print-report').onclick=()=>window.print();
 $('auth-toggle').onclick=()=>setSignup(!signup);
 $('auth-form').onsubmit=async event=>{event.preventDefault();$('auth-submit').disabled=true;try{const user=await api('/auth/'+(signup?'signup':'login'),'POST',{name:$('account-name').value,email:$('account-email').value,password:$('account-password').value});$('account-password').value='';$('auth-status').textContent='';await showWorkspace(user);}catch(error){$('auth-status').textContent=error.message;}finally{$('auth-submit').disabled=false;}};
 $('logout').onclick=async()=>{try{await api('/auth/logout','POST');showLogin();setSignup(false);}catch(error){notify(error);}};
-window.addEventListener('resize',()=>{if(account&&activePage==='dashboard')renderDashboard();});
+window.addEventListener('resize',()=>{if(account&&activePage==='dashboard')renderDashboard();if(account&&activePage==='reports')renderReports();});
 setInterval(()=>{if(account)refresh();},5000);
 api('/auth/me').then(showWorkspace).catch(showLogin);

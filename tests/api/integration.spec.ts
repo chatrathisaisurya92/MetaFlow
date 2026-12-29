@@ -55,6 +55,9 @@ test("Dashboard quick run, full regression, trace and rerun history", async ({pa
     await expect.poll(async()=>{const runs=await (await request.get("/api/runs")).json();return runs[0]?.status},{timeout:60000}).toBe("passed");
     const quick=(await (await request.get("/api/runs")).json())[0];
     expect(quick.browserMode).toBe("headless");
+    expect(quick.startedAt).toBeTruthy();
+    expect(quick.reports[0].navigation.durationMs).toBeGreaterThanOrEqual(0);
+    expect(quick.reports[0].navigation.httpStatus).toBe(200);
     expect((await request.get("/api/runs/"+quick.id+"/artifacts/trace.zip")).ok()).toBeTruthy();
     const response=await request.post("/api/runs",{data:{mode:"full"}});
     expect(response.status()).toBe(202);
@@ -102,4 +105,41 @@ test("Dashboard analytics, module navigation and exports use the run history", a
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download CSV" }).click();
     expect((await download).suggestedFilename()).toMatch(/^metaflow-execution-report-.*\.csv$/);
+});
+
+test("Developer reports diagnose measured failures, slow steps and comparable baselines", async ({ page }) => {
+    const today = new Date();
+    const makeRun = (id: string, age: number, status: string, durationMs: number, message?: string) => {
+        const created = new Date(today.getTime() - age * 60_000);
+        const started = new Date(created.getTime() + 250);
+        const finished = new Date(started.getTime() + durationMs + 100);
+        return { id, website: "toolshop", browserMode: "headless", scenarios: ["TS006"], status,
+            createdAt: created.toISOString(), startedAt: started.toISOString(), finishedAt: finished.toISOString(),
+            reports: [{ runId: id + "-scenario", scenarioId: "TS006", status, durationMs: durationMs + 100,
+                steps: [{ index: 1, action: "GET", field: "Product catalog", status, durationMs, message,
+                    requests: [{ method: "GET", path: "/products", durationMs: durationMs - 40, status: status === "failed" ? 503 : 200, expectedStatus: 200 }] }]}] };
+    };
+    const fixtures = [makeRun("diagnostic-failed", 0, "failed", 4500, "HTTP expected 200, received 503"),
+        makeRun("diagnostic-regression", 1, "passed", 2100), makeRun("baseline-3", 2, "passed", 900),
+        makeRun("baseline-2", 3, "passed", 800), makeRun("baseline-1", 4, "passed", 700)];
+    await page.route("**/api/runs", route => route.fulfill({ json: fixtures }));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Reports", exact: true }).click();
+    await expect(page.locator("#report-failures")).toContainText("HTTP response");
+    await expect(page.locator("#report-failures")).toContainText("HTTP expected 200, received 503");
+    await expect(page.locator("#report-failures")).toContainText("server logs");
+    await expect(page.locator("#slow-count")).toHaveText("2");
+    await expect(page.locator("#report-slow-steps")).toContainText("2.6× baseline");
+    await expect(page.locator("#report-slow-steps")).toContainText("800 ms (3)");
+    await expect(page.locator("#report-timing-chart")).toHaveAttribute("aria-label", /average.*P95/);
+    await page.getByLabel("Report status").selectOption("failed");
+    await expect(page.locator("#reports-table tr")).toHaveCount(1);
+    await page.locator("#reports-table").getByRole("button", { name: "Diagnose" }).click();
+    await expect(page.locator("#report-detail")).toBeVisible();
+    await expect(page.locator("#report-detail")).toContainText("HTTP 503 (expected 200)");
+    await expect(page.locator("#report-detail")).toContainText("250 ms");
+    await expect(page.locator("#report-detail")).toContainText("4.50 s");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Step evidence CSV" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^metaflow-step-evidence-.*\.csv$/);
 });

@@ -43,7 +43,12 @@ export async function runSqlServerScenario(runId: string, scenarioId: string): P
     }
 
     async function http(client: APIRequestContext, method: string, path: string, expected: number, data?: unknown) {
-        const response = await client.fetch(path, { method, data, timeout: 30000, maxRedirects: 0 });
+        const start = Date.now();
+        const timing = { method, path, expectedStatus: expected, durationMs: 0, status: undefined as number | undefined };
+        if (activeStep) (activeStep.requests ??= []).push(timing);
+        const response = await client.fetch(path, { method, data, timeout: 30000, maxRedirects: 0 })
+            .finally(() => { timing.durationMs = Date.now() - start; });
+        timing.status = response.status();
         check(response.status() === expected, `${method} ${path}: expected HTTP ${expected}, received ${response.status()}`);
         return response;
     }

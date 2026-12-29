@@ -22,7 +22,11 @@ export async function runApiScenario(screen: ScreenMetadata, scenario: ScenarioM
             current = { index: index + 1, field: check.name, action: check.method, status: "passed", durationMs: 0 };
             report.steps.push(current);
             try {
-                const response = await context.fetch(check.path, { method: check.method, form: check.form, timeout: 30000, maxRedirects: 0 });
+                const timing = { method: check.method, path: check.path, expectedStatus: check.status, durationMs: 0, status: undefined as number | undefined };
+                current.requests = [timing];
+                const response = await context.fetch(check.path, { method: check.method, form: check.form, timeout: 30000, maxRedirects: 0 })
+                    .finally(() => { timing.durationMs = Date.now() - start; });
+                timing.status = response.status();
                 if (response.status() !== check.status) throw new Error("HTTP expected " + check.status + ", received " + response.status());
                 const body = await response.json();
                 if (check.responseCode !== undefined && body.responseCode !== check.responseCode) throw new Error("Expected responseCode " + check.responseCode + ", received " + body.responseCode);

@@ -29,6 +29,7 @@ export class RunService {
 
     private async execute(run: Run): Promise<void> {
         run.status = "running";
+        run.startedAt = new Date().toISOString();
         this.runs.save(run);
         const directory = join(this.artifacts, run.id);
         const engine = new ExecutionEngine(new LocatorResolver(), new ActionExecutor(), undefined, {

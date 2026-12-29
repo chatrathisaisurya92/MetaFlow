@@ -1,3 +1,19 @@
+export interface RequestTiming {
+    method: string;
+    path: string;
+    durationMs: number;
+    status?: number;
+    expectedStatus?: number;
+}
+
+export interface NavigationTiming {
+    durationMs: number;
+    httpStatus?: number;
+    responseStartMs?: number;
+    domContentLoadedMs?: number;
+    loadMs?: number;
+}
+
 export interface StepReport {
     index: number;
     field: string;
@@ -5,6 +21,7 @@ export interface StepReport {
     status: "passed" | "skipped" | "failed";
     durationMs: number;
     message?: string;
+    requests?: RequestTiming[];
 }
 
 export interface ExecutionReport {
@@ -20,6 +37,7 @@ export interface ExecutionReport {
     screenshot?: string;
     trace?: string;
     database?: string;
+    navigation?: NavigationTiming;
 }
 
 export class ExecutionFailure extends Error {
