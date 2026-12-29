@@ -1,4 +1,7 @@
 import express from "express";
+import { randomBytes } from "node:crypto";
+import { AccountStore } from "../db/account-store.js";
+import { accountRoutes } from "./account-routes.js";
 import { resolve, basename } from "node:path";
 import { openDatabase } from "../db/database.js";
 import { MetadataStore } from "../db/metadata-store.js";
@@ -13,6 +16,8 @@ import { isWebsite, websites } from "../engine/websites.js";
 async function main() {
     const port = Number(process.env.METAFLOW_PORT ?? 4180);
     const token = process.env.METAFLOW_API_TOKEN;
+    const automationToken = randomBytes(32).toString("hex");
+    const businessToken = randomBytes(32).toString("hex");
     const artifacts = process.env.METAFLOW_ARTIFACTS ?? "artifacts/service-runs";
     const db = openDatabase();
     const catalog = new MetadataStore(db);
@@ -20,17 +25,12 @@ async function main() {
     const business = new BusinessStore(db);
     const runs = new RunStore(db);
     runs.recover();
-    const service = new RunService(catalog, runs, "http://127.0.0.1:" + port, token, artifacts);
-    const assistant = new AutomationAssistant("http://127.0.0.1:" + port, token);
+    const service = new RunService(catalog, runs, "http://127.0.0.1:" + port, businessToken, artifacts);
+    const assistant = new AutomationAssistant("http://127.0.0.1:" + port, automationToken);
     const app = express();
     app.use(express.json({ limit: "64kb" }));
     app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-    app.use("/api", (req, res, next) => {
-        if (token && req.get("Authorization") !== "Bearer " + token) {
-            res.status(401).json({ error: "Unauthorized" }); return;
-        }
-        next();
-    });
+    accountRoutes(app, new AccountStore(db), automationToken, businessToken, token);
     app.get("/api/websites", (_req, res) => res.json(websites));
     app.get("/api/scenarios", (req, res) => {
         const website = req.query.website;

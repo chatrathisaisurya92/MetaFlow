@@ -119,13 +119,13 @@ Import `docs/MetaFlow.postman_collection.json` into Postman for manual API pract
 | POST | `/api/runs/:id/rerun` | Rerun previous failures or selection |
 | GET/POST | `/api/customers`, `/api/orders` | POST creates records; GET with an ID retrieves them |
 
-Set `METAFLOW_PORT`, `METAFLOW_DB_PATH`, and optionally `METAFLOW_API_TOKEN` in the process environment. For example, in PowerShell use `$env:METAFLOW_API_TOKEN = 'your-local-token'` before starting. Enter that token in the dashboard. The server starts on localhost and is intended for a personal demonstration environment. Keep secrets and generated database/artifact files outside Git. Open a downloaded trace using `npx playwright show-trace path/to/trace.zip`. GitHub Actions runs the regression suite on pushes and pull requests.
+Set `METAFLOW_PORT`, `METAFLOW_DB_PATH`, and optionally `METAFLOW_API_TOKEN` in the process environment. For example, in PowerShell use `$env:METAFLOW_API_TOKEN = 'your-local-token'` before starting. Use that token as a bearer credential for trusted API or MCP clients. The dashboard uses account sign-in. The server starts on localhost and is intended for a personal demonstration environment. Keep secrets and generated database/artifact files outside Git. Open a downloaded trace using `npx playwright show-trace path/to/trace.zip`. GitHub Actions runs the regression suite on pushes and pull requests.
 
 The demo application uses synthetic data and runs locally. Authentication credentials in the demo are fictional. Generated reports, screenshots, downloads and storage state are gitignored.
 
 ## Days 35–42: MCP, architecture and interview practice
 
-Start the API with `npm run start` and then configure a compatible MCP client to launch `npm run --silent mcp` via stdio in the project directory. Direct Node clients can run `node node_modules/tsx/dist/cli.mjs src/mcp/server.ts`. The server uses `METAFLOW_BASE_URL` (defaults to `http://127.0.0.1:4180`) and optional `METAFLOW_API_TOKEN`.
+Start the API with `npm run start` and then configure a compatible MCP client to launch `npm run --silent mcp` via stdio in the project directory. Direct Node clients can run `node node_modules/tsx/dist/cli.mjs src/mcp/server.ts`. The server uses `METAFLOW_BASE_URL` (defaults to `http://127.0.0.1:4180`) and `METAFLOW_API_TOKEN` (configure the same value on the API server and standalone MCP client). Dashboard AI uses an internal scoped credential automatically.
 
 Tools are `list_scenarios`, `start_run`, `get_run`, and `rerun`. The catalog resource is `metaflow://scenarios`; the `analyze-run` prompt provides a structured investigation template. The API test suite verifies an actual stdio MCP client connection and automated run. The local MCP server requires no paid LLM or API key; using it with a compatible AI client is a separate client choice.
 
@@ -164,3 +164,30 @@ Select **Website** in the dashboard to choose the local demo, [Toolshop](https:/
 The public-site suite uses session-local carts, unique synthetic test emails and checkout review/payment screens without submitting an order or payment. Automation Exercise deletes generated accounts on successful flows and attempts documented API cleanup after a failure. Toolshop test accounts are synthetic and remain in the shared demo if no supported customer deletion is available. Prices are expected values recorded in metadata and may change when the practice websites update. Each public UI scenario uses a fresh browser context. API-only scenarios use Playwright HTTP requests and report the HTTP status, expected API response code, and record checks in the same run history. Run `npm run test:external` for live verification or append `-- --headed` to watch UI steps. The standard local regression suite and CI remain independent of public site availability. API clients can pass `website: "toolshop"` or `website: "automation-exercise"` to `/api/runs`; the default remains `local`. The internal API token is not attached to external browser contexts.
 
 Natural-language examples: `Run Toolshop registration and login`, `Run Automation Exercise invalid login`, `Run Toolshop checkout`, `Run Automation Exercise API testing`. Catalog references: [Automation Exercise test cases](https://www.automationexercise.com/test_cases), [Automation Exercise API list](https://www.automationexercise.com/api_list), [Toolshop Swagger API](https://api.practicesoftwaretesting.com/api/documentation).
+
+
+## MetaFlow accounts and administration
+
+Start the server (`npm run start`) and open `http://127.0.0.1:4180`. Click **Create account** and enter your name, email and a password of at least eight characters. The first registered account becomes the administrator. Every subsequent signup creates a regular user. Sign in with the email and password you registered; sign out from the header when finished.
+
+An administrator can view registered users and promote or demote other accounts in **Administrator · User management**. Regular users can execute the shared website scenarios, use the AI assistant and view shared run history. Admin routes reject regular accounts even when called directly. The last administrator cannot be demoted. The local SQLite schema creates the `users` and `user_sessions` tables automatically when the API starts, including on an existing database. Passwords are salted and hashed with scrypt, sessions are stored as token hashes and expire after eight hours. The dashboard uses an HTTP-only, same-site cookie. No account secrets belong in Git.
+
+### Test login and permissions through the API (PowerShell)
+
+Run the API and use a fresh local database if you want the signup example to create the first administrator. Use your own test email and password.
+
+```powershell
+$base = 'http://127.0.0.1:4180/api'
+$body = @{name='QA Admin'; email='qa-admin@example.test'; password='ChangeMe123!'} | ConvertTo-Json
+Invoke-RestMethod "$base/auth/signup" -Method Post -ContentType 'application/json' -Body $body -SessionVariable signup
+$credentials = @{email='qa-admin@example.test'; password='ChangeMe123!'} | ConvertTo-Json
+Invoke-RestMethod "$base/auth/login" -Method Post -ContentType 'application/json' -Body $credentials -SessionVariable session
+Invoke-RestMethod "$base/auth/me" -WebSession $session
+Invoke-RestMethod "$base/scenarios" -WebSession $session
+Invoke-RestMethod "$base/admin/users" -WebSession $session
+Invoke-RestMethod "$base/auth/logout" -Method Post -WebSession $session
+```
+
+`POST /api/auth/signup` returns 201, `POST /api/auth/login` returns 200 on success or 401 for invalid credentials, and `GET /api/auth/me` returns the authenticated account without its password hash. `GET /api/admin/users` and `PATCH /api/admin/users/:id/role` (body `{"role":"admin"}` or `{"role":"user"}`) require administrator access. Without an account session or configured service token, protected APIs return 401; an authenticated regular user receives 403 on admin endpoints. Import the Postman collection for equivalent requests; keep its local cookie jar enabled. A configured bearer API token is a trusted administrator-level credential for external clients. Do not share it. The local demo binds to loopback.
+
+Run `npm run test:api` to verify signup, login, duplicate accounts, session revocation, permission enforcement, database persistence, dashboard automation and MCP integration.

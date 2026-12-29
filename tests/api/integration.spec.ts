@@ -33,8 +33,6 @@ test("UI submission persists in API and SQLite",async ({page,request})=>{
 });
 test("Dashboard quick run, full regression, trace and rerun history", async ({page,request})=>{
     await page.goto("/");
-    await page.getByLabel("API token (if configured)").fill("test-token");
-    await page.getByLabel("API token (if configured)").blur();
     await expect(page.locator("#scenario option")).toHaveCount(3);
     await page.getByLabel("Website").selectOption("toolshop");
     await expect(page.locator("#scenario option")).toHaveCount(6);
