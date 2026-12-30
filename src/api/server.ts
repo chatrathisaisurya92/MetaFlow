@@ -9,6 +9,8 @@ import { MetadataStore } from "../db/metadata-store.js";
 import { BusinessStore } from "../db/business-store.js";
 import { seedMetadata } from "../db/seed.js";
 import { RunStore } from "./run-store.js";
+import { QualityService } from "../quality/service.js";
+import { qualityRoutes } from "../quality/routes.js";
 import { RunService } from "./run-service.js";
 import { AutomationAssistant } from "../ai/assistant.js";
 import { z } from "zod";
@@ -28,6 +30,7 @@ async function main() {
     const runs = new RunStore(db);
     runs.recover();
     const service = new RunService(catalog, runs, "http://127.0.0.1:" + port, businessToken, artifacts);
+    const quality = new QualityService(db, catalog, service, "http://127.0.0.1:" + port);
     const assistant = new AutomationAssistant("http://127.0.0.1:" + port, automationToken);
     const app = express();
     app.use(express.json({ limit: "64kb" }));
@@ -46,6 +49,8 @@ async function main() {
     }
     accountRoutes(app, accounts, automationToken, businessToken, token);
     const listScenarios = (website?: Website) => [...catalog.list(website), ...(!website || website === "sqlserver" ? sqlServerScenarios : [])];
+    qualityRoutes(app, quality);
+    quality.startScheduler();
     app.get("/api/websites", (_req, res) => res.json(websites));
     app.get("/api/scenarios", (req, res) => {
         const website = req.query.website;
@@ -53,7 +58,7 @@ async function main() {
         res.json(listScenarios(website));
     });
     app.post("/api/assistant", async (req, res) => {
-        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), website: z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional(), skill: z.discriminatedUnion("mode", [z.object({ mode: z.literal("quick"), scenarioId: z.string().min(1) }), z.object({ mode: z.literal("full") })]).optional() }).safeParse(req.body);
+        const input = z.object({ prompt: z.string().trim().min(1).max(2000), browserMode: z.enum(["headless", "headed"]).default("headless"), browserEngine: z.enum(["chromium", "firefox", "webkit"]).default("chromium"), website: z.enum(["local", "toolshop", "automation-exercise", "sqlserver"]).default("local"), runId: z.string().uuid().optional(), analyzeOnly: z.boolean().optional(), skill: z.discriminatedUnion("mode", [z.object({ mode: z.literal("quick"), scenarioId: z.string().min(1) }), z.object({ mode: z.literal("full") })]).optional() }).safeParse(req.body);
         if (!input.success) { res.status(400).json({ error: "Enter a valid prompt and browser mode" }); return; }
         const { skill, website } = input.data;
         if (skill?.mode === "quick" && !listScenarios(website).some(row => row.scenarioId === skill.scenarioId)) {
@@ -69,21 +74,22 @@ async function main() {
         res.json(run);
     });
     app.post("/api/runs", (req, res) => {
-        const { mode, scenarioId, browserMode = "headless", website = "local" } = req.body ?? {};
+        const { mode, scenarioId, browserMode = "headless", website = "local", browserEngine = "chromium" } = req.body ?? {};
         if (!isWebsite(website)) { res.status(400).json({ error: "Unknown website" }); return; }
         if (browserMode !== "headless" && browserMode !== "headed") { res.status(400).json({ error: "Select headless or headed browser mode" }); return; }
+        if (!["chromium", "firefox", "webkit"].includes(browserEngine)) { res.status(400).json({ error: "Unknown browser engine" }); return; }
         const available = listScenarios(website).map(row => row.scenarioId);
         const ids = mode === "full" ? available : mode === "quick" ? [typeof scenarioId === "string" ? scenarioId : available[0]] : [];
         if (ids.some(id => !available.includes(id))) { res.status(400).json({ error: "Scenario does not belong to the selected website" }); return; }
         if (!ids.length) { res.status(400).json({ error: "Select quick or full mode" }); return; }
-        res.status(202).json(service.submit(ids, undefined, browserMode));
+        res.status(202).json(service.submit(ids, undefined, browserMode, browserEngine));
     });
     app.post("/api/runs/:id/rerun", (req, res) => {
         const prior = runs.get(req.params.id);
         if (!prior) { res.status(404).json({ error: "Run not found" }); return; }
         if (prior.status === "running" || prior.status === "queued") { res.status(409).json({ error: "Run still active" }); return; }
         const failed = prior.reports.filter(report => report.status === "failed").map(report => report.scenarioId);
-        res.status(202).json(service.submit(failed.length ? failed : prior.scenarios, prior.id, prior.browserMode));
+        res.status(202).json(service.submit(failed.length ? failed : prior.scenarios, prior.id, prior.browserMode, prior.browserEngine));
     });
     app.get("/api/runs/:id/artifacts/:file", (req, res) => {
         const run = runs.get(req.params.id);
@@ -123,6 +129,6 @@ async function main() {
         const message = error instanceof Error ? error.message : String(error);
         res.status(400).json({ error: message });
     });
-    app.listen(port, "127.0.0.1", () => console.log("MetaFlow dashboard: http://127.0.0.1:" + port));
+    app.listen(port, process.env.METAFLOW_HOST ?? "127.0.0.1", () => console.log("MetaFlow dashboard: http://127.0.0.1:" + port));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

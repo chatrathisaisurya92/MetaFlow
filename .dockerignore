@@ -1,0 +1,11 @@
+.git
+node_modules
+var
+artifacts
+*-report
+*-test-results
+test-results
+playwright-report
+playwright/.auth
+.env
+docs

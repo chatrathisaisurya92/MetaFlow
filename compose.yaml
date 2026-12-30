@@ -1,0 +1,16 @@
+services:
+  metaflow:
+    build: .
+    ports:
+      - "127.0.0.1:4180:4180"
+    environment:
+      METAFLOW_OLLAMA_URL: ${METAFLOW_OLLAMA_URL:-http://host.docker.internal:11434}
+      METAFLOW_OLLAMA_MODEL: ${METAFLOW_OLLAMA_MODEL:-qwen2.5:3b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - metaflow-data:/app/var
+      - metaflow-artifacts:/app/artifacts
+volumes:
+  metaflow-data:
+  metaflow-artifacts:

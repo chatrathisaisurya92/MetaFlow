@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>MetaFlow Automation</title>
+  <title>MetaFlow 2.0 | Quality Engineering</title>
   <link rel="stylesheet" href="/dashboard/style.css">
 </head>
 <body>
@@ -24,7 +24,7 @@
   </main>
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">M</span><div>MetaFlow<small>Automation workspace</small></div></div>
+      <div class="brand"><span class="brand-mark">M</span><div>MetaFlow<small>Quality Engineering · 2.0</small></div></div>
       <nav aria-label="Workspace modules" id="navigation">
         <button class="nav-link active" data-page="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Dashboard</button>
         <button class="nav-link" data-page="quick"><span class="nav-icon" aria-hidden="true">▷</span>Quick Test</button>
@@ -52,6 +52,7 @@
             <article class="metric-card"><div class="metric-title">Passed<span class="metric-symbol green" aria-hidden="true">✓</span></div><strong id="passed">0</strong><small>Successful runs</small></article>
             <article class="metric-card"><div class="metric-title">Failed<span class="metric-symbol red" aria-hidden="true">×</span></div><strong id="failed">0</strong><small id="failed-note">Failed runs</small></article>
           </div>
+          <section class="card quality-overview"><div class="card-heading"><div><h2>Quality engineering</h2><p>Performance, contract, visual and accessibility checks</p></div></div><div id="quality-overview" class="quality-metrics"><span>Loading quality checks…</span></div></section>
           <div class="dashboard-grid">
             <article class="card chart-card"><div class="card-heading"><div><h2>Daily pass rate</h2><p>Completed runs by day</p></div><div class="legend"><span class="legend-dot blue-fill"></span> Pass rate</div></div><div class="chart-area"><canvas id="trend-chart" role="img" aria-label="Daily pass rate chart"></canvas><div id="trend-empty" class="chart-empty" hidden>No completed runs in this period.</div></div><div id="trend-caption" class="chart-caption"></div></article>
             <article class="card chart-card"><div class="card-heading"><div><h2>Execution status</h2><p>Run distribution</p></div></div><div class="donut-wrap"><div id="status-donut" class="donut" role="img" aria-label="Run status distribution"><div class="donut-center"><strong id="donut-total">0</strong><small>Total runs</small></div></div></div><div id="status-legend" class="status-legend"></div></article>
@@ -62,7 +63,7 @@
         <section id="page-quick" class="module" hidden>
           <div class="page-heading"><div><h1>Quick Test</h1><p>Execute a scenario manually or open the dedicated AI Assistant.</p></div><button class="secondary" data-go="assistant">AI Assistant →</button></div>
           <section class="card"><div class="card-heading"><div><h2>Start a run</h2><p>Choose a website or SQL Server target.</p></div></div>
-            <form id="run-form" class="run-form"><label>Website<select id="website" aria-label="Website"></select></label><label>Scenario<select id="scenario" aria-label="Scenario"></select></label><label>Browser mode<select id="browser-mode" aria-label="Browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select></label><div class="buttons"><button type="submit">Quick run</button><button id="full" type="button" class="secondary">Full regression</button></div></form>
+            <form id="run-form" class="run-form"><label>Website<select id="website" aria-label="Website"></select></label><label>Scenario<select id="scenario" aria-label="Scenario"></select></label><label>Browser engine<select id="browser-engine" aria-label="Browser engine"><option value="chromium">Chromium</option><option value="firefox">Firefox</option><option value="webkit">WebKit</option></select></label><label>Browser mode<select id="browser-mode" aria-label="Browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select></label><div class="buttons"><button type="submit">Quick run</button><button id="full" type="button" class="secondary">Full regression</button></div></form>
             <p class="hint">API-only scenarios execute HTTP requests directly.</p><p id="sql-info" class="info" hidden>SQL Server scenarios create isolated test databases and record API responses and SQL verification. Open the database name shown in Test Results in SSMS.</p><p id="notice" role="status"></p><div id="quick-run-summary" class="quick-summary" hidden></div>
           </section>
         </section>
@@ -79,8 +80,8 @@
                 <label for="ai-target">Testing target</label><select id="ai-target" aria-label="AI testing target"></select>
                 <div id="selected-skill" class="selected-skill" hidden></div>
                 <label for="ai-prompt" class="ai-prompt-label">Tell MetaFlow what to do</label><textarea id="ai-prompt" rows="5" maxlength="2000" placeholder="Run SQL Server signup and verify database, or Run Toolshop cart test"></textarea>
-                <div class="assistant-mode"><label for="ai-browser-mode">AI browser mode</label><select id="ai-browser-mode" aria-label="AI browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select><p id="ai-mode-hint" class="hint"></p></div>
-                <div class="buttons assistant-actions"><button id="ai-send">Ask assistant</button><button id="ai-run-skill" class="secondary" disabled>Run selected skill</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div>
+                <div class="assistant-mode"><label for="ai-browser-engine">AI browser engine</label><select id="ai-browser-engine" aria-label="AI browser engine"><option value="chromium">Chromium</option><option value="firefox">Firefox</option><option value="webkit">WebKit</option></select><label for="ai-browser-mode">AI browser mode</label><select id="ai-browser-mode" aria-label="AI browser mode"><option value="headless">Headless (background)</option><option value="headed">Headed (visible browser)</option></select><p id="ai-mode-hint" class="hint"></p></div>
+                <div class="quality-prompt-buttons"><button type="button" class="secondary" data-quality-prompt="Run performance test">Performance</button><button type="button" class="secondary" data-quality-prompt="Validate API contract">API contract</button><button type="button" class="secondary" data-quality-prompt="Run accessibility scan">Accessibility</button><button type="button" class="secondary" data-quality-prompt="Run visual regression test">Visual regression</button></div><div class="buttons assistant-actions"><button id="ai-send">Ask assistant</button><button id="ai-run-skill" class="secondary" disabled>Run selected skill</button><button id="ai-analyze" class="secondary">Analyze selected run</button></div>
                 <p id="ai-status" role="status"></p><pre id="ai-result" aria-live="polite" hidden></pre>
               </section>
               <section class="card assistant-summary"><div class="card-heading"><div><h2>Selected run</h2><p>Track your current execution and view detailed evidence.</p></div></div><div id="ai-run-summary"><p>Choose a skill or enter a request to start a test.</p></div></section>
@@ -121,5 +122,7 @@
   </div>
   <script src="/dashboard/report-analytics.js"></script>
   <script src="/dashboard/app.js"></script>
+  <script src="/dashboard/quality-layout.js"></script>
+  <script src="/dashboard/quality.js"></script>
 </body>
 </html>

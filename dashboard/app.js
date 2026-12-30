@@ -116,6 +116,7 @@ function setPage(page) {
     notify('');
     renderCurrent();
     if (page === 'admin') loadUsers();
+    if (typeof qualityPage === 'function') qualityPage(page);
     window.scrollTo({top:0,behavior:'auto'});
 }
 function renderCurrent() {
@@ -155,6 +156,7 @@ function updateManualBrowserMode(){
     const scenario=catalog.find(row=>row.scenarioId===$('scenario').value);
     const disabled=$('website').value==='sqlserver'||scenario?.executionType==='api';
     $('browser-mode').disabled=disabled;
+    $('browser-engine').disabled=disabled;
     $('browser-mode').value=disabled?'headless':preferredManualMode;
 }
 async function loadWorkspace() {
@@ -309,7 +311,7 @@ function renderDetails(){
     const details=$('details'),run=runs.find(row=>row.id===selected);
     details.replaceChildren();
     if(!run){details.append(element('h2','Run details'),element('p','Select a run to view step results, evidence and rerun comparison.'));return;}
-    const top=element('div','','detail-top'),info=element('div');info.append(element('h2','Run '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL verification':run.browserMode||'headless'}`));top.append(info,statusBadge(run.status));details.append(top);
+    const top=element('div','','detail-top'),info=element('div');info.append(element('h2','Run '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL verification':(run.browserEngine||'chromium')+' / '+(run.browserMode||'headless')}`));top.append(info,statusBadge(run.status));details.append(top);
     if(run.previousId){const previous=runs.find(row=>row.id===run.previousId);details.append(element('p',`Previous run ${run.previousId.slice(0,8)}${previous?' · '+previous.status:''} · Current: ${run.reports.filter(report=>report.status==='failed').length} failed scenarios`));}
     if(run.error)details.append(element('p',run.error,'error'));
     const actions=element('div','','detail-actions');actions.append(button('Download JSON',()=>downloadRun(run)));
@@ -323,7 +325,7 @@ function renderDetails(){
         if(report.error)section.append(element('p',report.error,'error'));
         for(const step of report.steps){
             const row=element('div','','step'),description=element('div','','step-info'),result=element('div');
-            description.append(element('strong',`${step.action} · ${step.field}`));if(step.message)description.append(element('p',step.message));
+            description.append(element('strong',`${step.action} · ${step.field}`));if(step.message)description.append(element('p',step.message));for(const candidate of step.locatorSuggestions||[])description.append(element('p','Verified locator suggestion: '+candidate.type+' = '+candidate.value+'. '+candidate.evidence,'locator-hint'));
             result.append(statusBadge(step.status),element('p',step.durationMs+' ms','step-duration'));row.append(element('span',String(step.index),'step-num'),description,result);section.append(row);
         }
         const reportActions=element('div','','detail-actions');
@@ -450,7 +452,7 @@ function renderReports(){
 function renderReportDetail(){
     const panel=$('report-detail'),run=reportRows().find(row=>row.id===reportRunId);panel.hidden=!run;panel.replaceChildren();if(!run)return;
     const threshold=reportThreshold(),analytics=ReportAnalytics.collect([run],runs,threshold);
-    const header=element('div','','detail-top'),title=element('div');title.append(element('h2','Run diagnosis · '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL':run.browserMode||'headless'}`));header.append(title,statusBadge(run.status));panel.append(header);
+    const header=element('div','','detail-top'),title=element('div');title.append(element('h2','Run diagnosis · '+run.id.slice(0,8)),element('p',`${siteName(run.website)} · ${run.scenarios.join(', ')} · ${run.website==='sqlserver'?'API + SQL':(run.browserEngine||'chromium')+' / '+(run.browserMode||'headless')}`));header.append(title,statusBadge(run.status));panel.append(header);
     const actions=element('div','','detail-actions');actions.append(button('Open test results',()=>openRun(run.id)),button('Download JSON',()=>downloadRun(run)));
     if(['passed','failed'].includes(run.status))actions.append(button('Analyze with AI',()=>openAssistantAnalysis(run,'Analyze this run for developers. Identify failures, measured slow steps, HTTP or navigation timings, SQL evidence and next checks. Distinguish observations from possible causes.'),'primary'));
     if(run.trace)actions.append(button('Download trace',()=>artifact(run,run.trace).catch(notify)));panel.append(actions);
@@ -464,7 +466,7 @@ function renderReportDetail(){
         for(const failure of analytics.failures.filter(item=>item.report===report&&!item.step)){section.append(element('p',failure.category+': '+failure.next,'info'));}
         for(const step of report.steps){
             const row=element('div','','step'),description=element('div','','step-info'),result=element('div');
-            description.append(element('strong',step.action+' · '+step.field));if(step.message)description.append(element('p',step.message));
+            description.append(element('strong',step.action+' · '+step.field));if(step.message)description.append(element('p',step.message));for(const candidate of step.locatorSuggestions||[])description.append(element('p','Verified locator suggestion: '+candidate.type+' = '+candidate.value+'. '+candidate.evidence,'locator-hint'));
             const failed=analytics.failures.find(item=>item.report===report&&item.step===step);if(failed)description.append(element('p',failed.category+' — '+failed.next,'error'));
             const speed=analytics.steps.find(item=>item.report===report&&item.step===step);if(speed?.slow)description.append(element('span',observationText(speed,threshold)+' · Median '+baselineText(speed),'observation-tag'));
             for(const request of step.requests||[])description.append(element('p',`${request.method} ${request.path} · HTTP ${request.status??'no response'} (expected ${request.expectedStatus??'—'}) · ${timing(request.durationMs)}`,'request-line'));
@@ -496,7 +498,7 @@ function exportStepCsv(){
 }
 async function rerun(id){try{const next=await api('/runs/'+id+'/rerun','POST');selected=next.id;await refresh();setPage('results');}catch(error){notify(error);}}
 async function submit(mode){
-    try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value,website:$('website').value});selected=result.id;$('notice').textContent='Run queued. Track the status below or open Test Results.';await refresh();}catch(error){$('notice').textContent=error.message;}
+    try{const result=await api('/runs','POST',{mode,scenarioId:$('scenario').value,browserMode:$('browser-mode').value,browserEngine:$('browser-engine').value,website:$('website').value});selected=result.id;$('notice').textContent='Run queued. Track the status below or open Test Results.';await refresh();}catch(error){$('notice').textContent=error.message;}
 }
 function availableSkills(){
     const individual=catalog.map(row=>({
@@ -556,10 +558,13 @@ function updateAiBrowserMode(){
     const analysis=/^\s*(?:analyze|explain|list|show)\b/i.test(prompt);
     const sql=target==='sqlserver'||(!/\b(?:tool\s*shop|automation\s+exercise)\b/i.test(prompt)&&target==='local'&&/\b(?:sign\s*up|sign\s*in|login|admin(?:istrator)? access|authentication)\b/i.test(prompt));
     const apiOnly=selectedSkill?!selectedSkill.browser:sql||(!full&&(scenario?.executionType==='api'||/\b(?:api|rest|http)\b/i.test(prompt)));
-    const disabled=apiOnly||analysis;
+    const qualityHttp=/\b(?:performance|load test|stress test|k6|api contract|contract test|openapi)\b/i.test(prompt);
+    const qualityBrowser=/\b(?:accessibility|axe|visual regression|visual test|screenshot comparison)\b/i.test(prompt);
+    const disabled=apiOnly||analysis||qualityHttp||qualityBrowser;
     $('ai-browser-mode').disabled=disabled;
+    $('ai-browser-engine').disabled=(disabled&&!qualityBrowser);
     $('ai-browser-mode').value=disabled?'headless':preferredAiMode;
-    $('ai-mode-hint').textContent=analysis?'Analysis uses recorded evidence without a browser.':apiOnly?'This test uses API or SQL requests. Browser mode is disabled.':'Choose Headed to watch browser-based tests, or Headless to run in the background.';
+    $('ai-mode-hint').textContent=qualityBrowser?'Quality scans run headless using the selected browser engine.':qualityHttp?'HTTP quality checks do not launch a browser.':analysis?'Analysis uses recorded evidence without a browser.':apiOnly?'This test uses API or SQL requests. Browser mode is disabled.':'Choose Headed to watch browser-based tests, or Headless to run in the background.';
 }
 function renderAssistantSummary(){
     const summary=$('ai-run-summary'),run=runs.find(row=>row.id===selected);
@@ -590,7 +595,7 @@ async function askAssistant(analyzeOnly, direct=false){
     $('ai-result').hidden=true;
     renderSkills();
     try{
-        const payload={prompt,browserMode:$('ai-browser-mode').value,website:skill?.website||$('ai-target').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly};
+        const payload={prompt,browserMode:$('ai-browser-mode').value,browserEngine:$('ai-browser-engine').value,website:skill?.website||$('ai-target').value,...(analyzeOnly&&selected?{runId:selected}:{}),analyzeOnly};
         if(skill)payload.skill=skill.mode==='quick'?{mode:'quick',scenarioId:skill.scenarioId}:{mode:'full'};
         const result=await api('/assistant','POST',payload);
         if(requestId!==assistantRequestId||account!==user)return;
@@ -598,6 +603,7 @@ async function askAssistant(analyzeOnly, direct=false){
         $('ai-result').textContent=result.message;$('ai-result').hidden=false;
         if(result.website&&!analyzeOnly&&$('ai-prompt').value===prompt){$('ai-target').value=result.website;updateAiBrowserMode();}
         if(result.runId){selected=result.runId;await refresh();renderAssistantSummary();}
+        if(result.qualityJobId&&result.qualityModule){qualitySelected[result.qualityModule]=result.qualityJobId;setPage(result.qualityModule);}
     }catch(error){if(requestId===assistantRequestId&&account===user)$('ai-status').textContent=error.message;}
     finally{
         if(requestId===assistantRequestId){

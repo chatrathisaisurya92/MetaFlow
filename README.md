@@ -1,6 +1,6 @@
-# MetaFlow
+# MetaFlow 2.0 – AI-Powered Quality Engineering Platform
 
-**AI-assisted, metadata-driven test automation and developer reporting.**
+**AI-assisted, metadata-driven UI, API, SQL and quality engineering automation.**
 
 MetaFlow is a TypeScript and Playwright automation framework with a web dashboard for executing browser, REST API and SQL Server tests. It combines reusable metadata-driven scenarios, a local Ollama LLM, Model Context Protocol (MCP) tools, and developer-focused execution analytics.
 
@@ -12,9 +12,17 @@ MetaFlow is a TypeScript and Playwright automation framework with a web dashboar
 
 [Quick start](#quick-start) · [AI and MCP](#ai-and-mcp) · [Architecture](#architecture) · [Screenshots](docs/screenshots/README.md) · [User guide (PDF)](docs/MetaFlow-User-Guide.pdf) · [Interview guide (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf)
 
-![MetaFlow dashboard with four completed demonstration runs, daily pass rate and target quality](docs/screenshots/dashboard.png)
+![MetaFlow 2.0 dashboard with run analytics, quality checks and the updated workspace navigation](docs/screenshots/v2-dashboard.png)
 
-*Dashboard captured after real demonstration executions across the local, public API and SQL Server targets.*
+*MetaFlow 2.0 dashboard captured after real local quality checks and cross-browser test executions.*
+
+## New in MetaFlow 2.0
+
+The new workspace extends browser, API and SQL testing with executable AI-generated test drafts, reviewed locator recovery suggestions, Chromium/Firefox/WebKit suites, bounded native and k6 performance checks, API contract validation, pixel-level visual regression, axe-core accessibility audits, retrieval-augmented failure analysis, Jira defect drafts, recurring schedules and Docker deployment.
+
+[MetaFlow 2.0 setup and workflow guide](docs/MetaFlow-2.0-Guide.md) · [2.0 guide (PDF)](docs/MetaFlow-2.0-Guide.pdf) · [2.0 screenshot gallery](docs/screenshots/MetaFlow-2.0.md)
+
+![MetaFlow 2.0 performance module with real k6 and native load results](docs/screenshots/v2-performance.png)
 
 ## What MetaFlow covers
 
@@ -29,9 +37,9 @@ MetaFlow is a TypeScript and Playwright automation framework with a web dashboar
 | Access control | Signup/login, administrator-only role management, salted password hashes and hashed session tokens |
 | CI and evidence | GitHub Actions regression, Playwright reports, screenshots, traces, CSV and JSON exports |
 
-The current dashboard exposes **18 individual scenarios and 22 testing skills**, including four target-specific regression skills.
+The seeded dashboard exposes **18 individual scenarios and 22 testing skills**, including four target-specific regression skills. Approved generated cases expand the catalog.
 
-## Product walkthrough
+## Established product walkthrough (1.x captures)
 
 ### AI Assistant
 
@@ -106,7 +114,7 @@ Requirements include Node.js 24, npm and Chromium. SQL Server Express is require
 git clone https://github.com/chatrathisaisurya92/MetaFlow.git
 cd MetaFlow
 npm ci
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run start
 ```
 
@@ -167,14 +175,16 @@ To open the engine HTML report:
 npx playwright show-report engine-report
 ```
 
-The CI regression is portable and independent of live public websites, SQL Server and the local Ollama model. The API suite uses an injected test model with real MCP calls. Run live external, SQL and Ollama scenarios from the dashboard for integration demonstrations.
+The CI regression includes local quality-engineering checks and cross-browser executions and is independent of live public websites, SQL Server and the local Ollama model. The API suite uses an injected test model with real MCP calls. Run live external, SQL and Ollama scenarios from the dashboard for integration demonstrations.
 
 ## Documentation and interview preparation
 
 | Document | Purpose |
 | --- | --- |
-| [MetaFlow User Guide (PDF)](docs/MetaFlow-User-Guide.pdf) | 31 pages covering setup, UI, AI assistant, APIs, SQL Server, BI reports and troubleshooting |
-| [Project Explanation & Interview Preparation (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) | 22 pages covering architecture, implementation, LLM/MCP, reporting and interview Q&A |
+| [MetaFlow 2.0 guide (PDF)](docs/MetaFlow-2.0-Guide.pdf) | Seven-page practical and technical supplement with current screenshots |
+| [MetaFlow 2.0 guide](docs/MetaFlow-2.0-Guide.md) | New quality tooling, suites, scheduling, RAG, Jira, Docker and configuration |
+| [MetaFlow User Guide (PDF)](docs/MetaFlow-User-Guide.pdf) | 31-page 1.x practical reference covering setup, UI, AI assistant, APIs, SQL Server, BI reports and troubleshooting |
+| [Project Explanation & Interview Preparation (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) | 22-page 1.x technical reference covering architecture, implementation, LLM/MCP, reporting and interview Q&A |
 | [Screenshot gallery](docs/screenshots/README.md) | Current UI and execution evidence |
 | [Implementation reference](docs/Implementation-Reference.md) | Full development milestones, technical examples and detailed commands |
 | [Interview preparation notes](docs/Interview-Preparation.md) | Interview questions and demonstration checklist |

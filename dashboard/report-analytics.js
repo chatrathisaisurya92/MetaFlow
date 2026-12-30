@@ -37,7 +37,7 @@ const ReportAnalytics = (() => {
             for (const report of run.reports||[]) {
                 for (const step of report.steps||[]) {
                     if (!valid(step.durationMs)||step.status==='skipped') continue;
-                    const key=JSON.stringify([run.website||'local',run.browserMode||'headless',report.scenarioId,step.index,step.action,step.field]);
+                    const key=JSON.stringify([run.website||'local',run.browserMode||'headless',run.browserEngine||'chromium',report.scenarioId,step.index,step.action,step.field]);
                     const previous=samples.get(key)||[];
                     const sampleKey=JSON.stringify([run.id,report.runId||report.scenarioId,step.index]);
                     baselines.set(sampleKey,{median:median(previous),count:previous.length});

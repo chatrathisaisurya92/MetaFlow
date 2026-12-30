@@ -4,11 +4,13 @@ import type { ExecutionReport } from "../engine/execution-report.js";
 import type { Website } from "../engine/websites.js";
 
 export type BrowserMode = "headless" | "headed";
+export type BrowserEngine = "chromium" | "firefox" | "webkit";
 
 export interface Run {
     id: string;
     scenarios: string[];
     browserMode?: BrowserMode;
+    browserEngine?: BrowserEngine;
     website?: Website;
     status: "queued" | "running" | "passed" | "failed";
     createdAt: string;
@@ -24,8 +26,8 @@ export class RunStore {
     constructor(private readonly db: DatabaseSync) {
         db.exec("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, body TEXT NOT NULL CHECK(json_valid(body)))");
     }
-    create(scenarios: string[], previousId?: string, browserMode: BrowserMode = "headless", website: Website = "local"): Run {
-        const run: Run = { id: randomUUID(), scenarios, browserMode, website, status: "queued", createdAt: new Date().toISOString(), reports: [], previousId };
+    create(scenarios: string[], previousId?: string, browserMode: BrowserMode = "headless", website: Website = "local", browserEngine: BrowserEngine = "chromium"): Run {
+        const run: Run = { id: randomUUID(), scenarios, browserMode, website, browserEngine, status: "queued", createdAt: new Date().toISOString(), reports: [], previousId };
         this.db.prepare("INSERT INTO runs VALUES (?, ?, ?)").run(run.id, run.createdAt, JSON.stringify(run));
         return run;
     }

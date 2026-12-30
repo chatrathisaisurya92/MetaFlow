@@ -23,7 +23,7 @@ export function accountRoutes(app: express.Express, accounts: AccountRepository,
             return supplied.length === expected.length && timingSafeEqual(supplied, expected);
         };
         if (matches(serviceToken)) return serviceAccount;
-        if (matches(automationToken) && /^\/(?:websites|scenarios|runs)(?:\/|$)/.test(req.path)) return { ...serviceAccount, role: "user" };
+        if (matches(automationToken) && /^\/(?:websites|scenarios|runs|quality)(?:\/|$)/.test(req.path)) return { ...serviceAccount, role: "user" };
         if (matches(businessToken) && /^\/(?:customers|orders)(?:\/|$)/.test(req.path)) return { ...serviceAccount, role: "user" };
         return accounts.session(sessionToken(req));
     };

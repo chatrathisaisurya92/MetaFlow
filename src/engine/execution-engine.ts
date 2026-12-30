@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { ScreenMetadata, ScenarioMetadata, TestData } from "./types.js";
 import type { ExecutionContext } from "../models/browser-action.js";
+import { suggestLocators } from "./locator-suggestions.js";
 import { LocatorResolver } from "./locator-resolver.js";
 import { ActionExecutor } from "./action-executor.js";
 import { MetadataValidator } from "./metadata-validator.js";
@@ -85,6 +86,7 @@ export class ExecutionEngine {
                 } catch (error) {
                     result.status = "failed";
                     result.message = error instanceof Error ? error.message : String(error);
+                    try { result.locatorSuggestions = await suggestLocators(page, screen, step.field, this.resolver); } catch { /* preserve original evidence */ }
                     throw error;
                 } finally {
                     result.durationMs = Date.now() - stepStarted;

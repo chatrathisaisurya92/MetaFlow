@@ -22,6 +22,7 @@ export interface StepReport {
     durationMs: number;
     message?: string;
     requests?: RequestTiming[];
+    locatorSuggestions?: Array<{ type: "label" | "text" | "placeholder" | "testId"; value: string; evidence: string }>;
 }
 
 export interface ExecutionReport {

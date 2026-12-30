@@ -1,4 +1,4 @@
-import { chromium, type Page } from "playwright";
+import { chromium, firefox, webkit, type Page } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { MetadataStore } from "../db/metadata-store.js";
@@ -6,7 +6,7 @@ import { ExecutionEngine } from "../engine/execution-engine.js";
 import { ExecutionFailure } from "../engine/execution-report.js";
 import { ActionExecutor } from "../engine/action-executor.js";
 import { LocatorResolver } from "../engine/locator-resolver.js";
-import { RunStore, type Run, type BrowserMode } from "./run-store.js";
+import { RunStore, type Run, type BrowserMode, type BrowserEngine } from "./run-store.js";
 import { websiteForUrl } from "../engine/websites.js";
 import { isSqlServerScenario } from "../engine/sqlserver-scenarios.js";
 import { runSqlServerScenario } from "../engine/sqlserver-scenario-runner.js";
@@ -17,12 +17,12 @@ export class RunService {
     constructor(private readonly metadata: MetadataStore, public readonly runs: RunStore, private readonly baseURL: string,
         private readonly token?: string, private readonly artifacts = "artifacts/service-runs") {}
 
-    submit(ids: string[], previousId?: string, browserMode: BrowserMode = "headless"): Run {
+    submit(ids: string[], previousId?: string, browserMode: BrowserMode = "headless", browserEngine: BrowserEngine = "chromium"): Run {
         const scenarios = [...new Set(ids.flatMap(id => id === "TC020" ? ["TC018", id] : [id]))];
         const sites = new Set(scenarios.map(id => isSqlServerScenario(id) ? "sqlserver" as const : websiteForUrl(this.metadata.get(id).screen.url)));
         if (sites.size !== 1) throw new Error("Select scenarios for one website per run");
         const apiOnly = sites.has("sqlserver") || scenarios.every(id => this.metadata.get(id).scenario.apiChecks);
-        const run = this.runs.create(scenarios, previousId, apiOnly ? "headless" : browserMode, [...sites][0]);
+        const run = this.runs.create(scenarios, previousId, apiOnly ? "headless" : browserMode, [...sites][0], apiOnly ? "chromium" : browserEngine);
         this.queue = this.queue.then(() => this.execute(run)).catch(error => console.error("Run queue error", error));
         return run;
     }
@@ -60,7 +60,7 @@ export class RunService {
             } else if (run.scenarios.every(id => this.metadata.get(id).scenario.apiChecks)) {
                 for (const id of run.scenarios) await executeStage(id);
             } else {
-                const browser = await chromium.launch({ headless: run.browserMode !== "headed", slowMo: run.browserMode === "headed" ? 350 : 0 });
+                const browser = await ({ chromium, firefox, webkit })[run.browserEngine ?? "chromium"].launch({ headless: run.browserMode !== "headed", slowMo: run.browserMode === "headed" ? 350 : 0 });
                 try {
                     // Local business workflows share retained state. Public scenarios get fresh browser contexts.
                     const groups = run.website === "local" ? [run.scenarios] : run.scenarios.map(id => [id]);
