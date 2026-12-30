@@ -141,4 +141,6 @@ Run npm run test:all with all three Playwright browsers installed. Quality API r
 - A one-minute persisted schedule fired and passed a browser run, then was paused.
 - An intentional failed assertion produced a real defect draft. Jira issue creation requires configured credentials. Docker build and health smoke are part of GitHub Actions.
 
-The live LLM failure-analysis request timed out during simultaneous local regression activity. The assistant now provides an explicitly marked evidence-only fallback when the model request fails.
+The initial live LLM failure-analysis request timed out during simultaneous local regression activity. After the regression completed, a CPU-only Qwen2.5:3b retry through MCP get_run succeeded, identified the missing confirmation text and suggested checking the status update. The assistant also provides a verified, explicitly marked evidence-only fallback when the model request fails. Model hypotheses require developer verification.
+
+Regression verification completed 48 distinct test cases across the base, metadata engine, authentication, parallel and API suites. Two API tests initially timed out while the model and browsers were running in parallel; both passed in the final targeted rerun, along with all five new quality regression tests.
