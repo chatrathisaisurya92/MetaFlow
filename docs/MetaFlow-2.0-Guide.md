@@ -1,6 +1,6 @@
 # MetaFlow 2.0 – Quality Engineering Platform
 
-[Project overview](../README.md) · [Download the 2.0 guide PDF](MetaFlow-2.0-Guide.pdf)
+[Project overview](../README.md) · [Complete 55-page user guide (PDF)](MetaFlow-User-Guide.pdf) · [Complete 50-page interview guide (PDF)](MetaFlow-Project-Explanation-Interview.pdf) · [Seven-page quick-reference PDF](MetaFlow-2.0-Guide.pdf)
 
 MetaFlow 2.0 extends the existing metadata-driven browser, API and SQL Server framework with quality engineering tools and a dedicated operations workspace. The existing login, role management, AI skill library, execution history and BI reports remain available.
 

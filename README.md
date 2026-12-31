@@ -20,7 +20,7 @@ MetaFlow is a TypeScript and Playwright automation framework with a web dashboar
 
 The new workspace extends browser, API and SQL testing with executable AI-generated test drafts, reviewed locator recovery suggestions, Chromium/Firefox/WebKit suites, bounded native and k6 performance checks, API contract validation, pixel-level visual regression, axe-core accessibility audits, retrieval-augmented failure analysis, Jira defect drafts, recurring schedules and Docker deployment.
 
-[MetaFlow 2.0 setup and workflow guide](docs/MetaFlow-2.0-Guide.md) · [2.0 guide (PDF)](docs/MetaFlow-2.0-Guide.pdf) · [2.0 screenshot gallery](docs/screenshots/MetaFlow-2.0.md)
+[MetaFlow 2.0 setup and workflow guide](docs/MetaFlow-2.0-Guide.md) · [Complete user guide (PDF)](docs/MetaFlow-User-Guide.pdf) · [Interview guide (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) · [2.0 screenshot gallery](docs/screenshots/MetaFlow-2.0.md)
 
 ![MetaFlow 2.0 performance module with real k6 and native load results](docs/screenshots/v2-performance.png)
 
@@ -183,8 +183,8 @@ The CI regression includes local quality-engineering checks and cross-browser ex
 | --- | --- |
 | [MetaFlow 2.0 guide (PDF)](docs/MetaFlow-2.0-Guide.pdf) | Seven-page practical and technical supplement with current screenshots |
 | [MetaFlow 2.0 guide](docs/MetaFlow-2.0-Guide.md) | New quality tooling, suites, scheduling, RAG, Jira, Docker and configuration |
-| [MetaFlow User Guide (PDF)](docs/MetaFlow-User-Guide.pdf) | 31-page 1.x practical reference covering setup, UI, AI assistant, APIs, SQL Server, BI reports and troubleshooting |
-| [Project Explanation & Interview Preparation (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) | 22-page 1.x technical reference covering architecture, implementation, LLM/MCP, reporting and interview Q&A |
+| [MetaFlow User Guide (PDF)](docs/MetaFlow-User-Guide.pdf) | 55-page complete 2.0 user manual covering all 17 modules, execution, API/SQL tests, AI, quality engineering and troubleshooting |
+| [Project Explanation & Interview Preparation (PDF)](docs/MetaFlow-Project-Explanation-Interview.pdf) | 50-page complete 2.0 technical explanation with architecture, module internals, Ollama/MCP/RAG and 60+ interview questions |
 | [Screenshot gallery](docs/screenshots/README.md) | Current UI and execution evidence |
 | [Implementation reference](docs/Implementation-Reference.md) | Full development milestones, technical examples and detailed commands |
 | [Interview preparation notes](docs/Interview-Preparation.md) | Interview questions and demonstration checklist |

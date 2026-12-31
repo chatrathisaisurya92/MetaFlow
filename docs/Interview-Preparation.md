@@ -1,6 +1,6 @@
 # MetaFlow interview preparation — Days 35–42
 
-For the latest detailed architecture, AI skills, SQL Server and BI reporting explanation, read [MetaFlow Project Explanation & Interview Preparation (PDF)](MetaFlow-Project-Explanation-Interview.pdf).
+For the complete MetaFlow 2.0 architecture, AI generation, Ollama/MCP/RAG, UI/API/SQL, quality engineering, reporting and expanded interview questions, read [MetaFlow Project Explanation & Interview Preparation (PDF)](MetaFlow-Project-Explanation-Interview.pdf).
 
 ## Framework design
 - Explain why screen, scenario and test data are separate. Describe how JSON/XML schemas catch invalid references before opening the page.
